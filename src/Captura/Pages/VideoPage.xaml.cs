@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using System.Windows.Input;
 using Captura.Models;
 
@@ -10,11 +9,6 @@ namespace Captura
         public VideoPage()
         {
             InitializeComponent();
-        }
-
-        void Preview_Click(object Sender, RoutedEventArgs E)
-        {
-            WebCamWindow.Instance.ShowAndFocus();
         }
 
         void OnVideoSourceReSelect(object Sender, MouseButtonEventArgs E)
