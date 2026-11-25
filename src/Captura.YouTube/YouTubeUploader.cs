@@ -73,7 +73,7 @@ namespace Captura.YouTube
             _youtubeService = new YouTubeService(new BaseClientService.Initializer
             {
                 HttpClientInitializer = credential,
-                ApplicationName = nameof(Captura)
+                ApplicationName = "CapturaScreen"
             });
         }
     }

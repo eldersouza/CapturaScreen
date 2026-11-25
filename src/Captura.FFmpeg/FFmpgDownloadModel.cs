@@ -22,7 +22,9 @@ namespace Captura.FFmpeg
             _ffmpegSettings = FFmpegSettings;
         }
 
-        public async Task<bool> Start(IProgress<FFmpegDownloaderProgress> Progress, CancellationToken CancellationToken)
+        public async Task<bool> Start(IProgress<FFmpegDownloaderProgress> Progress,
+            CancellationToken CancellationToken,
+            FFmpegExtractionMethod ExtractionMethod = FFmpegExtractionMethod.BuiltIn)
         {
             // First progress report takes some time
             Progress.Report(new FFmpegDownloaderProgress(0));
@@ -67,7 +69,10 @@ namespace Captura.FFmpeg
                     Directory.CreateDirectory(ffmpegFolder);
                 }
 
-                await DownloadFFmpeg.ExtractTo(ffmpegFolder);
+                await DownloadFFmpeg.ExtractTo(ffmpegFolder,
+                    ExtractionMethod,
+                    _proxySettings.GetWebProxy(),
+                    CancellationToken);
             }
             catch (UnauthorizedAccessException)
             {

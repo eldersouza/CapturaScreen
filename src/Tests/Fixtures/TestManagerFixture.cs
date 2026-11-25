@@ -41,7 +41,7 @@ namespace Captura.Tests
 
         public static string GetUiPath()
         {
-            return GetPath(nameof(Captura), "captura.exe");
+            return GetPath("CapturaScreen", "CapturaScreen.exe");
         }
     }
 }

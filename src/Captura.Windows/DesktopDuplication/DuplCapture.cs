@@ -10,7 +10,8 @@ namespace Captura.Windows.DesktopDuplication
     public class DuplCapture : IDisposable
     {
         readonly Output1 _output;
-        Device _device;
+        readonly Device _device;
+        readonly bool _ownsDevice;
         OutputDuplication _deskDupl;
         FrameGrabber _frameGrabber;
         Texture2D _bkpTexture;
@@ -18,11 +19,20 @@ namespace Captura.Windows.DesktopDuplication
 
         readonly object _syncLock = new object();
 
-        public DuplCapture(Output1 Output)
+        public DuplCapture(Output1 Output, Device Device = null)
         {
-            // Separate Device required otherwise AccessViolationException happens
-            using (var adapter = Output.GetParent<Adapter>())
-                _device = new Device(adapter);
+            if (Device == null)
+            {
+                using (var adapter = Output.GetParent<Adapter>())
+                    _device = new Device(adapter);
+
+                _ownsDevice = true;
+            }
+            else
+            {
+                _device = Device;
+                _ownsDevice = false;
+            }
 
             _output = Output;
 
@@ -43,8 +53,10 @@ namespace Captura.Windows.DesktopDuplication
 
                 _bkpTexture?.Dispose();
 
-                _device.Dispose();
-                _device = null;
+                if (_ownsDevice)
+                {
+                    _device.Dispose();
+                }
             }
         }
 
@@ -98,19 +110,42 @@ namespace Captura.Windows.DesktopDuplication
 
                 if (acquireResult == null)
                 {
-                    // _device is being used by Desktop Duplication
-                    Texture.Device.ImmediateContext.CopySubresourceRegion(_bkpTexture,
-                        0,
-                        new ResourceRegion(0, 0, 0, _width, _height, 1),
-                        Texture,
-                        0,
-                        TargetPosition.X, TargetPosition.Y);
+                    if (_bkpTexture != null)
+                    {
+                        Texture.Device.ImmediateContext.CopySubresourceRegion(_bkpTexture,
+                            0,
+                            new ResourceRegion(0, 0, 0, _width, _height, 1),
+                            Texture,
+                            0,
+                            TargetPosition.X, TargetPosition.Y);
+                    }
 
                     return true;
                 }
 
                 if (acquireResult.Result.Failure)
                 {
+                    if (acquireResult.Result.Code == ResultCode.WaitTimeout.Code)
+                    {
+                        if (_bkpTexture != null)
+                        {
+                            Texture.Device.ImmediateContext.CopySubresourceRegion(_bkpTexture,
+                                0,
+                                new ResourceRegion(0, 0, 0, _width, _height, 1),
+                                Texture,
+                                0,
+                                TargetPosition.X, TargetPosition.Y);
+                        }
+
+                        return true;
+                    }
+
+                    if (acquireResult.Result.Code == ResultCode.DeviceRemoved.Code ||
+                        acquireResult.Result.Code == ResultCode.DeviceReset.Code)
+                    {
+                        return false;
+                    }
+
                     throw new Exception($"Failed to acquire next frame: {acquireResult.Result.Code}");
                 }
 

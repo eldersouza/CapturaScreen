@@ -42,7 +42,7 @@ namespace Captura.Windows.DesktopDuplication
 
                 return new DeskDuplOutputEntry
                 {
-                    DuplCapture = new DuplCapture(output1),
+                    DuplCapture = new DuplCapture(output1, _editorSession.Device),
                     Location = new SharpDX.Point(rect.Left - bounds.Left, rect.Top - bounds.Top),
                     MousePointer = IncludeCursor ? new DxMousePointer(_editorSession) : null
                 };
@@ -60,8 +60,7 @@ namespace Captura.Windows.DesktopDuplication
             {
                 try
                 {
-                    if (!entry.DuplCapture.Get(_editorSession.DesktopTexture, entry.MousePointer, entry.Location))
-                        return RepeatFrame.Instance;
+                    entry.DuplCapture.Get(_editorSession.DesktopTexture, entry.MousePointer, entry.Location);
                 }
                 catch
                 {
@@ -71,8 +70,8 @@ namespace Captura.Windows.DesktopDuplication
                         // ignored
                     }
 
-                    return RepeatFrame.Instance;
-                }                
+                    _editorSession.RecreateRenderTarget();
+                }
             }
 
             var editor = new Direct2DEditor(_editorSession);

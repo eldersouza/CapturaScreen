@@ -17,14 +17,14 @@
                         Margin="10">
                 <DockPanel>
                     <captura:StatusBar DockPanel.Dock="Bottom"
-                                       Margin="7,3"
-                                       Opacity="0.9"/>
+                                        Margin="7,3"
+                                        Opacity="0.9"/>
 
                     <TextBlock TextWrapping="Wrap"
                                LineHeight="30"
                                Style="{StaticResource TextColor}">
-                        <Run FontSize="20" Text="Captura"/> <Run Text="{Binding AppVersion, Mode=OneWay}"/><LineBreak/>
-                        © <Run Text="{Binding Year, Source={x:Static sys:DateTime.Now}, Mode=OneWay}"/> <Hyperlink CommandParameter="https://github.com/MathewSachin">Mathew Sachin</Hyperlink>
+                        <Run FontSize="20" Text="CapturaScreen"/> <Run Text="{Binding AppVersion, Mode=OneWay}"/><LineBreak/>
+                        © <Run Text="{Binding Year, Source={x:Static sys:DateTime.Now}, Mode=OneWay}"/> <Hyperlink CommandParameter="https://github.com/eldersouza/CapturaScreen">Elder Souza</Hyperlink>
                     </TextBlock>
                 </DockPanel>
 
@@ -32,17 +32,19 @@
                     <captura:ModernButton Content="GitHub"
                                           IconData="{Binding Icons.GitHub, Source={StaticResource ServiceLocator}}"
                                           Command="{Binding HyperlinkCommand}"
-                                          CommandParameter="https://github.com/MathewSachin/Captura/"/>
+                                          CommandParameter="https://github.com/eldersouza/CapturaScreen/"/>
 
                     <captura:ModernButton Content="{Binding Donate, Source={StaticResource Loc}, Mode=OneWay}"
                                           IconData="{Binding Icons.PayPal, Source={StaticResource ServiceLocator}}"
-                                          Command="{Binding HyperlinkCommand}"
-                                          CommandParameter="https://www.paypal.me/MathewSachin"/>
+                                          Command="{x:Null}"
+                                          IsEnabled="False"
+                                          CommandParameter="https://github.com/eldersouza/CapturaScreen"/>
 
                     <captura:ModernButton Content="{Binding Website, Source={StaticResource Loc}, Mode=OneWay}"
                                           IconData="{Binding Icons.Web, Source={StaticResource ServiceLocator}}"
-                                          Command="{Binding HyperlinkCommand}"
-                                          CommandParameter="https://MathewSachin.github.io/Captura"/>
+                                          Command="{x:Null}"
+                                          IsEnabled="False"
+                                          CommandParameter="https://github.com/eldersouza/CapturaScreen"/>
                 </WrapPanel>
 
                 <GridSplitter Height="3"
@@ -52,13 +54,15 @@
                 <WrapPanel HorizontalAlignment="Center">
                     <captura:ModernButton Content="{Binding WantToTranslate, Source={StaticResource Loc}, Mode=OneWay}"
                                           IconData="{Binding Icons.Translate, Source={StaticResource ServiceLocator}}"
-                                          Command="{Binding HyperlinkCommand}"
-                                          CommandParameter="https://mathewsachin.github.io/Captura/translation"/>
+                                          Command="{x:Null}"
+                                          IsEnabled="False"
+                                          CommandParameter="https://github.com/eldersouza/CapturaScreen"/>
 
                     <captura:ModernButton Content="{Binding Changelog, Source={StaticResource Loc}, Mode=OneWay}"
                                           IconData="{Binding Icons.History, Source={StaticResource ServiceLocator}}"
-                                          Command="{Binding HyperlinkCommand}"
-                                          CommandParameter="https://mathewsachin.github.io/Captura/changelog"/>
+                                          Command="{x:Null}"
+                                          IsEnabled="False"
+                                          CommandParameter="https://github.com/eldersouza/CapturaScreen"/>
                 </WrapPanel>
 
                 <WrapPanel HorizontalAlignment="Center">
@@ -76,7 +80,7 @@
                 <Label Margin="0,15,0,5">
                     <TextBlock Text="{Binding Tools, Source={StaticResource Loc}, Mode=OneWay}"/>
                 </Label>
-                
+
                 <WrapPanel Margin="3">
                     <Button ToolTip="{Binding Trim, Source={StaticResource Loc}, Mode=OneWay}"
                             Padding="5"

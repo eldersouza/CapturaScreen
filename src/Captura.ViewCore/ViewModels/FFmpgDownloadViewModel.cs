@@ -27,6 +27,36 @@ namespace Captura.ViewModels
 
         public FFmpegSettings FFmpegSettings { get; }
 
+        bool _useExternal7Zip;
+
+        public bool UseBuiltInDecompression
+        {
+            get => !_useExternal7Zip;
+            set
+            {
+                if (_useExternal7Zip == !value)
+                    return;
+
+                _useExternal7Zip = !value;
+                RaisePropertyChanged(nameof(UseBuiltInDecompression));
+                RaisePropertyChanged(nameof(UseExternal7Zip));
+            }
+        }
+
+        public bool UseExternal7Zip
+        {
+            get => _useExternal7Zip;
+            set
+            {
+                if (_useExternal7Zip == value)
+                    return;
+
+                _useExternal7Zip = value;
+                RaisePropertyChanged(nameof(UseBuiltInDecompression));
+                RaisePropertyChanged(nameof(UseExternal7Zip));
+            }
+        }
+
         readonly IReactiveProperty<FFmpegDownloaderProgress> _downloaderProgress
             = new ReactivePropertySlim<FFmpegDownloaderProgress>(
                 new FFmpegDownloaderProgress(FFmpegDownloaderState.Ready));
@@ -52,7 +82,11 @@ namespace Captura.ViewModels
                 {
                     var progress = new Progress<FFmpegDownloaderProgress>(M => _downloaderProgress.Value = M);
 
-                    _downloadTask = DownloadModel.Start(progress, _cancellationTokenSource.Token);
+                    var method = UseExternal7Zip
+                        ? FFmpegExtractionMethod.External7Zip
+                        : FFmpegExtractionMethod.BuiltIn;
+
+                    _downloadTask = DownloadModel.Start(progress, _cancellationTokenSource.Token, method);
 
                     var result = await _downloadTask;
 

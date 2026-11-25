@@ -37,7 +37,8 @@ namespace Captura.Video
         int _frameCount;
         long _audioBytesWritten;
         readonly int _audioBytesPerFrame, _audioChunkBytes;
-        const int AudioChunkLengthMs = 200;
+        //const int AudioChunkLengthMs = 200;
+        const int AudioChunkLengthMs = 50;
         byte[] _audioBuffer, _silenceBuffer;
 
         readonly IFpsManager _fpsManager;
@@ -189,8 +190,14 @@ namespace Captura.Video
 
                 return true;
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
+                Console.WriteLine($"Recorder.AddFrame caught InvalidOperationException: {ex}");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Recorder.AddFrame caught Exception: {ex}");
                 return false;
             }
         }
@@ -359,6 +366,23 @@ namespace Captura.Video
             _audioProvider?.Stop();
 
             _sw?.Stop();
+
+            try
+            {
+                if (_frameWriteTask != null)
+                    _frameWriteTask.Wait();
+
+                if (_audioWriteTask != null)
+                    _audioWriteTask.Wait();
+            }
+            catch (AggregateException)
+            {
+                // Ignore completion races while the recorder is shutting down.
+            }
+            catch (Exception)
+            {
+                // Ignore completion races while the recorder is shutting down.
+            }
         }
     }
 }

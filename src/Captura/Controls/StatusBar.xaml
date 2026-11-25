@@ -74,37 +74,6 @@
         </Button>
 
         <Button Grid.Column="0"
-                Command="{Binding GoToDownload}">
-            <Button.Style>
-                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                    <Style.Triggers>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Checking}" Value="False"/>
-                                <Condition Binding="{Binding CheckFailed}" Value="False"/>
-                                <Condition Binding="{Binding UpdateAvailable}" Value="True"/>
-                            </MultiDataTrigger.Conditions>
-
-                            <Setter Property="Visibility" Value="Visible"/>
-                        </MultiDataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Button.Style>
-            <Button.Content>
-                <DockPanel>
-                    <Path Data="{Binding Icons.Download, Source={StaticResource ServiceLocator}}"
-                          Width="12"
-                          Height="12"/>
-
-                    <TextBlock>
-                        Update Available (<Run Text="{Binding NewVersion, Mode=OneWay}"/>)
-                    </TextBlock>
-                </DockPanel>
-            </Button.Content>
-        </Button>
-
-        <Button Grid.Column="0"
                 Command="{Binding CheckCommand}"
                 ToolTip="Check Again">
             <Button.Style>

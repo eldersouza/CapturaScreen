@@ -8,7 +8,7 @@
         Icon="../Images/Captura.ico"
         SizeToContent="Height"
         MaxWidth="440"
-        Title="Captura"
+        Title="CapturaScreen"
         Left="{Binding Settings.UI.MainWindowLeft, Mode=TwoWay}"
         Top="{Binding Settings.UI.MainWindowTop, Mode=TwoWay}"
         BorderThickness="1"
@@ -22,7 +22,7 @@
     </WindowChrome.WindowChrome>
     <Window.TaskbarItemInfo>
         <TaskbarItemInfo Overlay="{Binding RecordingViewModel.RecorderState.Value, Source={StaticResource ServiceLocator}, Converter={StaticResource StateToTaskbarOverlayConverter}}"
-                         Description="Captura">
+                         Description="CapturaScreen">
             <TaskbarItemInfo.ThumbButtonInfos>
                 <ThumbButtonInfo Command="{Binding ScreenShotViewModel.ScreenShotCommand, Source={StaticResource ServiceLocator}}"
                                  Description="{Binding ScreenShot, Source={StaticResource Loc}, Mode=OneWay}"
@@ -44,7 +44,7 @@
         <!-- NotifyIcon -->
         <tb:TaskbarIcon x:Name="SystemTray"
                         IconSource="{Binding RecordingViewModel.RecorderState.Value, Source={StaticResource ServiceLocator}, Converter={StaticResource StateToTrayIconSourceConverter}}"
-                        ToolTipText="Captura"
+                        ToolTipText="CapturaScreen"
                         MenuActivation="RightClick"
                         LeftClickCommand="{Binding TrayLeftClickCommand}"
                         TrayMouseDoubleClick="SystemTray_TrayMouseDoubleClick">

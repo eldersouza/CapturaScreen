@@ -1,10 +1,10 @@
 # Support
 
 ## GitHub Issues
-Use [GitHub issues](https://github.com/MathewSachin/Captura/issues) for Bug Reports, Feature Requests and Questions.
+Use [GitHub issues](https://github.com/eldersouza/CapturaScreen/issues) for Bug Reports, Feature Requests and Questions.
 
 ## Gitter
-[![Chat](https://img.shields.io/badge/chat-on_gitter-yellow.svg?style=flat-square)](https://gitter.im/MathewSachin/Captura)
+[![Chat](https://img.shields.io/badge/chat-on_gitter-yellow.svg?style=flat-square)](https://github.com/eldersouza/CapturaScreen)
 
 ## Mail
 Try to use GitHub Issues instead of mailing, it allows us to track your Feature Requests and Bug Reports better.
@@ -14,4 +14,3 @@ Please specify what you want help with in the mail itself instead of asking for 
 
 Avoid sending mails regarding selling Captura or making a product similar to Captura as those won't be entertained.
 
-`mathew DOT sachin DOT git AT outlook DOT com`

@@ -29,7 +29,8 @@ namespace Captura.Windows.DirectX
             Width = desc.Width;
             Height = desc.Height;
 
-            EditorSession.BeginDraw();
+            if (!EditorSession.BeginDraw())
+                throw new InvalidOperationException("The Direct2D render target is not available.");
         }
 
         public void Dispose() { }
@@ -216,13 +217,26 @@ namespace Captura.Windows.DirectX
 
         public IBitmapFrame GenerateFrame(TimeSpan Timestamp)
         {
-            _editorSession.EndDraw();
+            if (!_editorSession.EndDraw())
+            {
+                return RepeatFrame.Instance;
+            }
 
-            return new Texture2DFrame(_editorSession.StagingTexture,
-                _editorSession.Device,
-                _editorSession.PreviewTexture,
+            var staging = _editorSession.StagingTexture;
+            var device = _editorSession.Device;
+            var preview = _editorSession.PreviewTexture;
+            var colorConverter = _editorSession.ColorConverter;
+
+            if (staging == null || device == null || staging.IsDisposed || device.IsDisposed)
+            {
+                return RepeatFrame.Instance;
+            }
+
+            return new Texture2DFrame(staging,
+                device,
+                preview,
                 Timestamp,
-                _editorSession.ColorConverter);
+                colorConverter);
         }
     }
 }

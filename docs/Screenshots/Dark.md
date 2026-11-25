@@ -2,32 +2,32 @@
 
 ## Home
 
-![Home](https://mathewsachin.github.io/Captura/assets/ScreenShots/Home-Dark.png)
+![Home](https://github.com/eldersouza/CapturaScreenHome-Dark.png)
 
 ## Collapsed
 
-![Collapsed](https://mathewsachin.github.io/Captura/assets/ScreenShots/Collapsed-Dark.png)
+![Collapsed](https://github.com/eldersouza/CapturaScreenCollapsed-Dark.png)
 
 ## Recent
 
-![Recent](https://mathewsachin.github.io/Captura/assets/ScreenShots/Recent-Dark.png)
+![Recent](https://github.com/eldersouza/CapturaScreenRecent-Dark.png)
 
 ## Configure
 
-![Configure](https://mathewsachin.github.io/Captura/assets/ScreenShots/Configure-Dark.png)
+![Configure](https://github.com/eldersouza/CapturaScreenConfigure-Dark.png)
 
 ## Hotkeys
 
-![Hotkeys](https://mathewsachin.github.io/Captura/assets/ScreenShots/Hotkeys-Dark.png)
+![Hotkeys](https://github.com/eldersouza/CapturaScreenHotkeys-Dark.png)
 
 ## FFmpeg
 
-![FFmpeg](https://mathewsachin.github.io/Captura/assets/ScreenShots/FFmpeg-Dark.png)
+![FFmpeg](https://github.com/eldersouza/CapturaScreenFFmpeg-Dark.png)
 
 ## Overlays
 
-![Overlays](https://mathewsachin.github.io/Captura/assets/ScreenShots/Overlays-Dark.png)
+![Overlays](https://github.com/eldersouza/CapturaScreenOverlays-Dark.png)
 
 ## About
 
-![About](https://mathewsachin.github.io/Captura/assets/ScreenShots/About-Dark.png)
+![About](https://github.com/eldersouza/CapturaScreenAbout-Dark.png)

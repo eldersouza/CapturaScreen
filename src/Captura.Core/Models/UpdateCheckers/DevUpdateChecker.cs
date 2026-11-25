@@ -24,8 +24,8 @@ namespace Captura.Models
             Process.Start(DownloadsUrl);
         }
 
-        const string DownloadsUrl = "https://ci.appveyor.com/project/MathewSachin/captura/branch/master";
-        const string MasterBuildUrl = "https://ci.appveyor.com/api/projects/MathewSachin/Captura/branch/master";
+        const string DownloadsUrl = "https://github.com/eldersouza/CapturaScreen/releases";
+        const string MasterBuildUrl = "https://api.github.com/repos/eldersouza/CapturaScreen/releases/latest";
 
         public async Task<Version> Check()
         {

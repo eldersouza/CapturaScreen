@@ -1,6 +1,7 @@
 ﻿using System;
 using Captura.Windows.MediaFoundation;
 using Captura.Video;
+using SharpDX;
 using SharpDX.Direct2D1;
 using SharpDX.Direct3D;
 using SharpDX.Direct3D11;
@@ -18,6 +19,9 @@ namespace Captura.Windows.DirectX
     public class Direct2DEditorSession : IDisposable
     {
         readonly IPreviewWindow _previewWindow;
+        readonly int _width;
+        readonly int _height;
+
         public Texture2D DesktopTexture { get; private set; }
 
         public Device Device { get; private set; }
@@ -26,7 +30,7 @@ namespace Captura.Windows.DirectX
         public Texture2D PreviewTexture { get; private set; }
 
         SolidColorBrush _solidColorBrush;
-        Factory1 _factory;
+        readonly Factory1 _factory;
         Factory _writeFactory;
         ImagingFactory _imagingFactory;
 
@@ -34,7 +38,9 @@ namespace Captura.Windows.DirectX
 
         public ImagingFactory ImagingFactory => _imagingFactory ??= new ImagingFactory();
 
-        public Lazy<MfColorConverter> ColorConverter { get; }
+        public Lazy<MfColorConverter> ColorConverter { get; private set; }
+
+        public event Action ResourceRecreated;
 
         public SolidColorBrush GetSolidColorBrush(RawColor4 Color)
         {
@@ -49,7 +55,42 @@ namespace Captura.Windows.DirectX
 
         public Direct2DEditorSession(int Width, int Height, IPreviewWindow PreviewWindow)
         {
+            _width = Width;
+            _height = Height;
             _previewWindow = PreviewWindow;
+            _factory = new Factory1(FactoryType.MultiThreaded);
+
+            RecreateDeviceAndTarget();
+        }
+
+        void RecreateDeviceAndTarget()
+        {
+            var oldRenderTarget = RenderTarget;
+            var oldDesktopTexture = DesktopTexture;
+            var oldPreviewTexture = PreviewTexture;
+            var oldStagingTexture = StagingTexture;
+            var oldDevice = Device;
+
+            RenderTarget = null;
+            PreviewTexture = null;
+            DesktopTexture = null;
+            StagingTexture = null;
+            Device = null;
+
+            _solidColorBrush?.Dispose();
+            _solidColorBrush = null;
+
+            if (ColorConverter != null && ColorConverter.IsValueCreated)
+            {
+                ColorConverter.Value.Dispose();
+                ColorConverter = null;
+            }
+
+            oldRenderTarget?.Dispose();
+            oldPreviewTexture?.Dispose();
+            oldDesktopTexture?.Dispose();
+            oldStagingTexture?.Dispose();
+            oldDevice?.Dispose();
 
             Device = new Device(DriverType.Hardware,
                 DeviceCreationFlags.BgraSupport | DeviceCreationFlags.VideoSupport);
@@ -59,8 +100,8 @@ namespace Captura.Windows.DirectX
                 CpuAccessFlags = CpuAccessFlags.Read,
                 BindFlags = BindFlags.None,
                 Format = Format.B8G8R8A8_UNorm,
-                Width = Width,
-                Height = Height,
+                Width = _width,
+                Height = _height,
                 OptionFlags = ResourceOptionFlags.None,
                 MipLevels = 1,
                 ArraySize = 1,
@@ -73,8 +114,8 @@ namespace Captura.Windows.DirectX
                 CpuAccessFlags = CpuAccessFlags.None,
                 BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
                 Format = Format.B8G8R8A8_UNorm,
-                Width = Width,
-                Height = Height,
+                Width = _width,
+                Height = _height,
                 OptionFlags = ResourceOptionFlags.None,
                 MipLevels = 1,
                 ArraySize = 1,
@@ -87,10 +128,7 @@ namespace Captura.Windows.DirectX
 
             PreviewTexture = new Texture2D(Device, desc);
 
-            _factory = new Factory1(FactoryType.MultiThreaded);
-
             var pixelFormat = new PixelFormat(Format.Unknown, AlphaMode.Ignore);
-
             var renderTargetProps = new RenderTargetProperties(pixelFormat);
 
             using (var surface = DesktopTexture.QueryInterface<Surface>())
@@ -98,7 +136,8 @@ namespace Captura.Windows.DirectX
                 RenderTarget = new RenderTarget(_factory, surface, renderTargetProps);
             }
 
-            ColorConverter = new Lazy<MfColorConverter>(() => new MfColorConverter(Width, Height, Device));
+            ResourceRecreated?.Invoke();
+            ColorConverter = new Lazy<MfColorConverter>(() => new MfColorConverter(_width, _height, Device));
         }
 
         public Texture2D CreateGdiTexture(int Width, int Height)
@@ -119,14 +158,91 @@ namespace Captura.Windows.DirectX
             return new Texture2D(Device, desc);
         }
 
-        public void BeginDraw()
+        void CreateRenderTarget()
         {
-            RenderTarget.BeginDraw();
+            if (DesktopTexture == null || DesktopTexture.IsDisposed)
+                throw new ObjectDisposedException(nameof(Direct2DEditorSession));
+
+            if (RenderTarget != null)
+            {
+                RenderTarget.Dispose();
+                RenderTarget = null;
+            }
+
+            _solidColorBrush?.Dispose();
+            _solidColorBrush = null;
+
+            var pixelFormat = new PixelFormat(Format.Unknown, AlphaMode.Ignore);
+            var renderTargetProps = new RenderTargetProperties(pixelFormat);
+
+            using (var surface = DesktopTexture.QueryInterface<Surface>())
+            {
+                RenderTarget = new RenderTarget(_factory, surface, renderTargetProps);
+            }
+
+            ResourceRecreated?.Invoke();
         }
 
-        public void EndDraw()
+        public void RecreateRenderTarget()
         {
-            RenderTarget.EndDraw();
+            try
+            {
+                RecreateDeviceAndTarget();
+                Device.ImmediateContext.Flush();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Direct2DEditorSession.RecreateRenderTarget failed: {ex}");
+            }
+        }
+
+        public bool BeginDraw()
+        {
+            try
+            {
+                if (RenderTarget == null)
+                    CreateRenderTarget();
+
+                RenderTarget.BeginDraw();
+                return true;
+            }
+            catch (SharpDXException Ex) when (Ex.ResultCode == SharpDX.Direct2D1.ResultCode.RecreateTarget ||
+                                             Ex.ResultCode == SharpDX.Direct2D1.ResultCode.WrongResourceDomain ||
+                                             Ex.ResultCode == SharpDX.Direct2D1.ResultCode.WrongFactory ||
+                                             Ex.ResultCode == SharpDX.DXGI.ResultCode.DeviceRemoved ||
+                                             Ex.ResultCode == SharpDX.DXGI.ResultCode.DeviceReset)
+            {
+                RecreateRenderTarget();
+
+                if (RenderTarget == null || Device == null)
+                    return false;
+
+                RenderTarget.BeginDraw();
+                return true;
+            }
+        }
+
+        public bool IsPreviewVisible => _previewWindow?.IsVisible == true;
+
+        public bool EndDraw()
+        {
+            try
+            {
+                RenderTarget.EndDraw();
+            }
+            catch (SharpDXException Ex) when (Ex.ResultCode == SharpDX.Direct2D1.ResultCode.RecreateTarget ||
+                                             Ex.ResultCode == SharpDX.Direct2D1.ResultCode.WrongResourceDomain ||
+                                             Ex.ResultCode == SharpDX.Direct2D1.ResultCode.WrongFactory ||
+                                             Ex.ResultCode == SharpDX.DXGI.ResultCode.DeviceRemoved ||
+                                             Ex.ResultCode == SharpDX.DXGI.ResultCode.DeviceReset)
+            {
+                RecreateRenderTarget();
+                return false;
+            }
+
+            if (DesktopTexture == null || StagingTexture == null || Device == null)
+                return false;
+
             Device.ImmediateContext.CopyResource(DesktopTexture, StagingTexture);
 
             if (_previewWindow.IsVisible)
@@ -134,13 +250,13 @@ namespace Captura.Windows.DirectX
                 Device.ImmediateContext.CopyResource(StagingTexture, PreviewTexture);
             }
 
-            // Actual CopyResource happens here
             Device.ImmediateContext.Flush();
+            return true;
         }
 
         public void Dispose()
         {
-            if (ColorConverter.IsValueCreated)
+            if (ColorConverter != null && ColorConverter.IsValueCreated)
             {
                 ColorConverter.Value.Dispose();
             }
@@ -148,11 +264,10 @@ namespace Captura.Windows.DirectX
             _solidColorBrush?.Dispose();
             _solidColorBrush = null;
 
-            RenderTarget.Dispose();
+            RenderTarget?.Dispose();
             RenderTarget = null;
 
             _factory.Dispose();
-            _factory = null;
 
             _writeFactory?.Dispose();
             _writeFactory = null;
@@ -160,16 +275,16 @@ namespace Captura.Windows.DirectX
             _imagingFactory?.Dispose();
             _imagingFactory = null;
 
-            PreviewTexture.Dispose();
+            PreviewTexture?.Dispose();
             PreviewTexture = null;
 
-            DesktopTexture.Dispose();
+            DesktopTexture?.Dispose();
             DesktopTexture = null;
 
-            StagingTexture.Dispose();
+            StagingTexture?.Dispose();
             StagingTexture = null;
 
-            Device.Dispose();
+            Device?.Dispose();
             Device = null;
         }
     }

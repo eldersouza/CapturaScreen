@@ -85,6 +85,9 @@ namespace Captura.Windows.MediaFoundation
 
         public void Convert(Texture2D Texture, byte[] Output)
         {
+            if (Output == null)
+                throw new ArgumentNullException(nameof(Output));
+
             Texture.Device.ImmediateContext.CopyResource(Texture, _copyTexture);
 
             _inputSample.SampleTime = _frameNumber++ * 1_000_000;
@@ -93,15 +96,30 @@ namespace Captura.Windows.MediaFoundation
 
             var buf = new MFTOutputDataBuffer[1];
 
-            // HACK: Need to use Media Foundation .NET here due to bug in SharpDX.MediaFoundation (no longer maintained).
-            // I think the output data buffer is not [Out] marshalled.
             ((IMFTransform)Marshal.GetObjectForIUnknown(_colorConverter.NativePointer)).ProcessOutput(0, 1, buf, out _);
 
             using var sample = new Sample(buf[0].pSample);
             using var buffer = sample.GetBufferByIndex(0);
             var ptr = buffer.Lock(out _, out _);
 
-            Marshal.Copy(ptr, Output, 0, Output.Length);
+            var srcLength = (int)buffer.CurrentLength;
+            var copyLength = Math.Min(Output.Length, srcLength);
+
+            Marshal.Copy(ptr, Output, 0, copyLength);
+
+            if (copyLength < Output.Length)
+            {
+                Array.Clear(Output, copyLength, Output.Length - copyLength);
+            }
+
+            var nonZero = 0;
+            for (var i = 0; i < copyLength; i++)
+            {
+                if (Output[i] != 0)
+                    ++nonZero;
+            }
+
+            Console.WriteLine($"MfColorConverter.Convert: outputLen={Output.Length}, copied={copyLength}, srcLen={srcLength}, nonZero={nonZero}");
 
             buffer.Unlock();
         }

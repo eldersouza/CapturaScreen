@@ -24,15 +24,15 @@ namespace Captura.Models
             Process.Start(DownloadsUrl);
         }
 
-        const string DownloadsUrl = "https://mathewsachin.github.io/Captura/download";
-        const string LatestReleaseUrl = "https://api.github.com/repos/MathewSachin/Captura/releases/latest";
+        const string DownloadsUrl = "https://github.com/eldersouza/CapturaScreen/releases";
+        const string LatestReleaseUrl = "https://api.github.com/repos/eldersouza/CapturaScreen/releases/latest";
 
         public async Task<Version> Check()
         {
             using (var w = new WebClient { Proxy = _proxySettings.GetWebProxy() })
             {
                 // User Agent header required by GitHub api
-                w.Headers.Add("user-agent", nameof(Captura));
+                w.Headers.Add("user-agent", "CapturaScreen");
 
                 var result = await w.DownloadStringTaskAsync(LatestReleaseUrl);
 

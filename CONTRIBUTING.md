@@ -4,12 +4,12 @@
 The easiest way to show your support is by starring the repository
 
 ### Reporting Bugs
-- Check the [FAQ](https://mathewsachin.github.io/Captura/faq).
+- Check the [FAQ](https://github.com/eldersouza/CapturaScreen).
 - Check if an issue has already been reported. If so, comment on it and provide further info if any.
 - Follow the `Bug Report` issue template and provide relevant information.
 
 ### Get in touch
-You can chat with us on [Gitter](https://gitter.im/MathewSachin/Captura).
+You can chat with us on [GitHub](https://github.com/eldersouza/CapturaScreen).
 
 ### Contributing Code
 - Make sure to follow the code style followed throughout the project.
@@ -21,7 +21,7 @@ You can chat with us on [Gitter](https://gitter.im/MathewSachin/Captura).
 
 ### Translation
 Don't send pull-requests for translation.
-Use [Crowdin](https://crowdin.com/project/captura) instead.
+Use [Crowdin](https://crowdin.com/project/CapturaScreen) instead.
 
 If you want to add a new language, open a discussion on the Crowdin project or a new issue here on GitHub to let me know.
 
@@ -30,12 +30,12 @@ A lot of help is needed in this area.
 Writing tests or just manually testing and reporting or fixing the issues found would be a great help.
 
 ### Website
-The website in written in Angular and resides in a [separate repository](https://github.com/MathewSachin/ng-captura).
+The website in written in Angular and resides in a [separate repository](https://github.com/eldersouza/CapturaScreen).
 
 ### Donation :heavy_dollar_sign:
-You can donate on [PayPal](https://www.paypal.me/MathewSachin).
+You can donate on [PayPal](https://github.com/eldersouza/CapturaScreen).
 
-You can see the list of donations on the [website](https://mathewsachin.github.io/Captura/donate).
+You can see the list of donations on the [website](https://github.com/eldersouza/CapturaScreen).
 
 ### Spread the word
 Recommend to others, write reviews, etc.

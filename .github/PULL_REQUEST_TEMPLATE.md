@@ -1,1 +1,1 @@
-Please don't send pull-requests for translation. Use the [Crowdin](https://crowdin.com/project/captura) project instead.
+Please don't send pull-requests for translation. Use the [Crowdin](https://crowdin.com/project/CapturaScreen) project instead.

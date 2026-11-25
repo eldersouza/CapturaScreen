@@ -25,6 +25,14 @@ namespace Captura.Windows.DesktopDuplication
         public DxMousePointer(Direct2DEditorSession EditorSession)
         {
             _editorSession = EditorSession;
+            _editorSession.ResourceRecreated += OnResourceRecreated;
+        }
+
+        void OnResourceRecreated()
+        {
+            _pointerShape?.Dispose();
+            _pointerShape = null;
+            _pointerPosition = default;
         }
 
         public void Update(Texture2D DesktopTexture, OutputDuplicateFrameInformation FrameInfo, OutputDuplication DeskDupl)
@@ -101,6 +109,8 @@ namespace Captura.Windows.DesktopDuplication
 
         public void Dispose()
         {
+            _editorSession.ResourceRecreated -= OnResourceRecreated;
+
             if (_ptrShapeBuffer == IntPtr.Zero)
                 return;
 

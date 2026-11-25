@@ -32,7 +32,7 @@ namespace Captura.FFmpeg
             {
                 var localAppDataPath = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-                path = Path.Combine(localAppDataPath, nameof(Captura));
+                path = Path.Combine(localAppDataPath, "CapturaScreen");
             }
 
             return path;

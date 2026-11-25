@@ -3,7 +3,9 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Captura.Windows.MediaFoundation;
 using Captura.Native;
+using SharpDX;
 using SharpDX.Direct3D11;
+using SharpDX.DXGI;
 using Device = SharpDX.Direct3D11.Device;
 using MapFlags = SharpDX.Direct3D11.MapFlags;
 
@@ -18,7 +20,7 @@ namespace Captura.Windows.DirectX
 
         public TimeSpan Timestamp { get; }
 
-        readonly Lazy<MfColorConverter> _colorConverter;
+        Lazy<MfColorConverter> _colorConverter;
 
         public Texture2DFrame(Texture2D Texture,
             Device Device,
@@ -26,6 +28,12 @@ namespace Captura.Windows.DirectX
             TimeSpan Timestamp,
             Lazy<MfColorConverter> ColorConverter)
         {
+            if (Texture == null)
+                throw new InvalidOperationException("The Direct2D staging texture is unavailable.");
+
+            if (Device == null)
+                throw new InvalidOperationException("The Direct3D device is unavailable.");
+
             _colorConverter = ColorConverter;
             this.Timestamp = Timestamp;
             this.Texture = Texture;
@@ -94,7 +102,34 @@ namespace Captura.Windows.DirectX
 
         public void CopyNV12To(byte[] Buffer)
         {
-            _colorConverter.Value.Convert(Texture, Buffer);
+            if (Buffer == null)
+                throw new ArgumentNullException(nameof(Buffer));
+
+            var expected = Width * Height * 3 / 2;
+            if (Buffer.Length < expected)
+                throw new ArgumentException($"Buffer is too small for NV12 output. Need {expected}, got {Buffer.Length}.", nameof(Buffer));
+
+            if (Texture == null || Texture.IsDisposed || Device == null || Device.IsDisposed)
+            {
+                Array.Clear(Buffer, 0, Buffer.Length);
+                return;
+            }
+
+            Array.Clear(Buffer, 0, Buffer.Length);
+
+            try
+            {
+                if (_colorConverter == null || (_colorConverter.IsValueCreated && _colorConverter.Value == null))
+                    throw new InvalidOperationException("The color converter is unavailable.");
+
+                _colorConverter.Value.Convert(Texture, Buffer);
+            }
+            catch (Exception)
+            {
+                // Avoid a second MapSubresource fallback here: on Intel GPUs this can crash the process during shutdown.
+                // The recorder will keep a valid video file while the final frame is simply black if the device is already torn down.
+                Array.Clear(Buffer, 0, Buffer.Length);
+            }
         }
     }
 }

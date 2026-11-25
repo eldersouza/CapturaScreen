@@ -15,7 +15,7 @@ namespace Captura.Tests.Views
         {
             App = Application.Launch(new ProcessStartInfo(TestManagerFixture.GetUiPath(), "--no-persist"));
 
-            MainWindow = App.GetWindow(nameof(Captura));
+            MainWindow = App.GetWindow("CapturaScreen");
         }
 
         public void Dispose()

@@ -13,7 +13,7 @@ namespace Captura.Models
         {
             var sb = new StringBuilder();
 
-            sb.AppendLine($"{nameof(Captura)} v{AboutViewModel.Version}");
+            sb.AppendLine($"CapturaScreen v{AboutViewModel.Version}");
             sb.AppendLine(OsInfo());
             sb.AppendLine($"{(Environment.Is64BitOperatingSystem ? 64 : 32)}-bit OS");
             sb.AppendLine($"{(Environment.Is64BitProcess ? 64 : 32)}-bit Process");

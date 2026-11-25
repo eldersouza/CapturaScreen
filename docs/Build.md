@@ -7,11 +7,11 @@
 - .Net Core 2.1 or greater
 - Cake tool  
   Install: `dotnet tool install -g Cake.Tool --version 0.32.1`
-- Some features have other specific requirements, see [here](https://mathewsachin.github.io/Captura/sys-req).
+- Some features have other specific requirements, see [here](https://github.com/eldersouza/CapturaScreen).
 
 ### Steps
 1. Clone  
-   `git clone https://github.com/MathewSachin/Captura.git`
+   `git clone https://github.com/eldersouza/CapturaScreen.git`
 2. Setup Api Keys. These are loaded from environment variables during development and embedded into the app on production builds.
    
    Environment Variable | Description

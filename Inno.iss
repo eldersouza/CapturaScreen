@@ -1,13 +1,13 @@
 ; Override version before compiling
-;#define MyAppVersion "6.0.0"
 
-#define MyAppName "Captura"
-#define MyAppPublisher "Mathew Sachin"
-#define MyAppURL "https://MathewSachin.github.io/Captura"
-#define MyAppExeName "captura.exe"
+#define MyAppName "CapturaScreen"
+#define MyAppPublisher "Elder Souza"
+#define MyAppURL "https://github.com/eldersouza/CapturaScreen"
+#define MyAppExeName "CapturaScreen.exe"
+#define MyAppVersion "0.9.0"
 
 [Setup]
-AppId={{C1670C5E-5042-4300-9491-6BFFF963823F}
+AppId={{74B6F100-DA07-4623-B79D-0D5812B5D8E6}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} v{#MyAppVersion}
@@ -15,9 +15,9 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={pf}\{#MyAppName}
+DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
-OutputBaseFilename=Captura-Setup
+OutputBaseFilename=CapturaScreen-Setup
 Compression=lzma
 SolidCompression=yes
 SetupIconFile=src/Captura/Images/Captura.ico
@@ -47,7 +47,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Type: files; Name: "{app}\lib\*.dll"
 
 [Files]
-Source: "dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "src\Captura\bin\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{commonprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
