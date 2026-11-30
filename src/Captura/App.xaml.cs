@@ -40,7 +40,7 @@ namespace Captura
 
         void ShowSplashScreen()
         {
-            var splashScreen = new SplashScreen("Images/Logo.png");
+            var splashScreen = new SplashScreen("Images/CapturaScreenLogo.png");
             splashScreen.Show(true);
         }
 
