@@ -6,14 +6,8 @@
 - **temp**
   Used for temporary files generated when building using the Cake script.
 
-- **dist**
-  Cake build output folder.
-
 - **licenses**
   Licenses of dependencies.
-
-- **scripts**
-  Build scripts used by `build.cake`.
 
 - **tools**
   Created by Cake build to store its dependencies.
