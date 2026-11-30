@@ -2,26 +2,9 @@
 
 ## Tools and Services
 
-### Resharper
-Kudos to Jetbrains for providing open-source license for [Resharper Ultimate](https://www.jetbrains.com/resharper/).
-Resharper makes development much intutive and easier. You should really check it out.
-If you become a regular contributor to Captura, you may request for the Resharper license.
-
-### Crowdin
-Great thanks to [Crowdin](https://crowdin.com/) for providing open-source license.
-The translation for Captura is done on Crowdin.
-Also, thanks to everyone who contributed the translations.
-
-### AppVeyor
-We use [AppVeyor](https://www.appveyor.com/) for Continuous Integration. The build and release processes run there.
-It's free for open-source projects and especially good for .NET projects.
-
 ### GitHub
 I can't thank [GitHub](https://github.com/) enough for being an open platform for developers.
 The source code and the website are both hosted here.
-
-### Cake Build
-[Cake](https://cakebuild.net/) allows us to write our build scripts in C# instead of using other scripting languages.
 
 ### Visual Studio Community
 [Visual Studio IDE](https://visualstudio.microsoft.com/) for free for open-source and small organisations.
@@ -88,6 +71,9 @@ nuget install MouseKeyHook
 
 ### SharpAvi
 [GitHub](https://github.com/baSSiLL/SharpAvi)
+
+### SharpCompress
+[GitHub](https://github.com/adamhathcock/sharpcompress)
 
 ### SharpDX
 [GitHub](https://github.com/sharpdx/SharpDX)

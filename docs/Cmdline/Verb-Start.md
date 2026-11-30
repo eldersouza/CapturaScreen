@@ -28,7 +28,7 @@ Argument              | Description
 e.g. Record 10 seconds with cursor and keystrokes and audio from first speaker output.
 
 ```
-captura-cli start --length 10 --cursor --keys --speaker=0
+capturascreen-cli start --length 10 --cursor --keys --speaker=0
 ```
 
 ## Using the Encoder argument
@@ -38,12 +38,12 @@ By default, SharpAvi Motion JPEG encoder is used.
 ### SharpAvi
 Use `sharpavi:<index>` as argument. `index` is a zero-based index identifying the encoder.
 
-You can use `captura-cli list` to check encoder indices.
+You can use `capturascreen-cli list` to check encoder indices.
 
 e.g.
 
 ```
-captura-cli start --encoder sharpavi:0
+capturascreen-cli start --encoder sharpavi:0
 ```
 
 ## Media Foundation
@@ -52,18 +52,18 @@ Use `mf` as argument.
 e.g.
 
 ```
-captura-cli start --encoder mf
+capturascreen-cli start --encoder mf
 ```
 
 ### FFmpeg
 Use `ffmpeg:<index>` as argument. `index` is a zero-based index identifying the encoder.
 
-You can use `captura-cli list` to check encoder indices.
+You can use `capturascreen-cli list` to check encoder indices.
 
 e.g.
 
 ```
-captura-cli start --encoder ffmpeg:0
+capturascreen-cli start --encoder ffmpeg:0
 ```
 
 ### Stream
@@ -72,7 +72,7 @@ Use `stream:<url>` as argument. `url` is the rtmp url of the streaming service.
 e.g. Stream to Twitch
 
 ```
-captura-cli start --encoder stream:rtmp://live.twitch.tv/app/TWITCH_KEY
+capturascreen-cli start --encoder stream:rtmp://live.twitch.tv/app/TWITCH_KEY
 ```
 
 ### Steps
@@ -81,11 +81,11 @@ Use `steps:video` and `steps:images` as `encoder` for Steps recording mode.
 #### Record steps to video (avi)
 
 ```
-captura-cli start --encoder steps:video
+capturascreen-cli start --encoder steps:video
 ```
 
 #### Record steps to a folder containing images (png)
 
 ```
-captura-cli start --encoder steps:images
+capturascreen-cli start --encoder steps:images
 ```

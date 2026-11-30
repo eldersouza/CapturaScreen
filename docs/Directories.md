@@ -9,9 +9,6 @@
 - **dist**
   Cake build output folder.
 
-- **choco**
-  Files for generating the Chocolatey package.
-
 - **licenses**
   Licenses of dependencies.
 

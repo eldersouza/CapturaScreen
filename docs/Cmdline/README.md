@@ -2,8 +2,8 @@
 
 Project      | Executable
 -------------|----------------
-UI           | captura.exe
-Command-line | captura-cli.exe
+UI           | capturascreen.exe
+Command-line | capturascreen-cli.exe
 
 We use the [CommandLineParser](https://nuget.org/packages/CommandLineParser) NuGet package.
 
