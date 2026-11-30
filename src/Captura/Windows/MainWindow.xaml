@@ -5,7 +5,7 @@
         xmlns:local="clr-namespace:Captura"
         DataContext="{Binding MainViewModel, Source={StaticResource ServiceLocator}}"
         ResizeMode="CanMinimize"
-        Icon="../Images/Captura.ico"
+        Icon="../Images/CapturaScreen.ico"
         SizeToContent="Height"
         MaxWidth="440"
         Title="CapturaScreen"

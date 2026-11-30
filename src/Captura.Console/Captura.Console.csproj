@@ -11,7 +11,7 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>..\Captura\Images\Captura.ico</ApplicationIcon>
+    <ApplicationIcon>..\Captura\Images\CapturaScreen.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
@@ -30,8 +30,8 @@
     <ProjectReference Include="..\Screna\Screna.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="..\Captura\Images\Captura.ico">
-      <Link>Captura.ico</Link>
+    <Content Include="..\Captura\Images\CapturaScreen.ico">
+      <Link>CapturaScreen.ico</Link>
     </Content>
   </ItemGroup>
   <ItemGroup>

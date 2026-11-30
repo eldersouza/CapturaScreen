@@ -8,13 +8,13 @@
     <UseWPF>true</UseWPF>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <ApplicationIcon>Images\Captura.ico</ApplicationIcon>
+    <ApplicationIcon>Images\CapturaScreen.ico</ApplicationIcon>
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Images\Logo.png" />
+    <Resource Include="Images\CapturaScreenLogo.png" />
     <Resource Include="Images\record.ico" />
-    <Resource Include="Images\Captura.ico" />
+    <Resource Include="Images\CapturaScreen.ico" />
     <Resource Include="Images\pause.ico" />
   </ItemGroup>
   <ItemGroup>

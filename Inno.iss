@@ -4,7 +4,7 @@
 #define MyAppPublisher "Elder Souza"
 #define MyAppURL "https://github.com/eldersouza/CapturaScreen"
 #define MyAppExeName "CapturaScreen.exe"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "0.9.1"
 
 [Setup]
 AppId={{74B6F100-DA07-4623-B79D-0D5812B5D8E6}}
@@ -20,7 +20,7 @@ DisableProgramGroupPage=yes
 OutputBaseFilename=CapturaScreen-Setup
 Compression=lzma
 SolidCompression=yes
-SetupIconFile=src/Captura/Images/Captura.ico
+SetupIconFile=src/Captura/Images/CapturaScreen.ico
 OutputDir=temp
 
 [Languages]
