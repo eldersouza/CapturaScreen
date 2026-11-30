@@ -2,32 +2,55 @@
 
 ## Home
 
-![Home](https://github.com/eldersouza/CapturaScreenHome.png)
+<p align="left">
+    <img src="Home.png" alt="Home screen">
+</p>
 
 ## Collapsed
 
-![Collapsed](https://github.com/eldersouza/CapturaScreenCollapsed.png)
+<p align="left">
+    <img src="HomeCollapsed.png" alt="Home screen collapsed">
+</p>
 
 ## Recent
 
-![Recent](https://github.com/eldersouza/CapturaScreenRecent.png)
+<p align="left">
+    <img src="Recent.png" alt="Recents">
+</p>
 
 ## Configure
 
-![Configure](https://github.com/eldersouza/CapturaScreenConfigure.png)
+<p align="left">
+    <img src="Configure.png" alt="Configure">
+</p>
 
 ## Hotkeys
 
-![Hotkeys](https://github.com/eldersouza/CapturaScreenHotkeys.png)
+<p align="left">
+    <img src="Hotkeys.png" alt="Hotkeys">
+</p>
 
 ## FFmpeg
 
-![FFmpeg](https://github.com/eldersouza/CapturaScreenFFmpeg.png)
+<p align="left">
+    <img src="FFmpeg.png" alt="FFmpeg">
+</p>
+
+## FFmpeg Downloader
+
+<p align="left">
+    <img src="FFmpeg Downloader.png" alt="FFmpeg Downloader">
+</p>
+
 
 ## Overlays
 
-![Overlays](https://github.com/eldersouza/CapturaScreenOverlays.png)
+<p align="left">
+    <img src="Overlays.png" alt="Overlays">
+</p>
 
 ## About
 
-![About](https://github.com/eldersouza/CapturaScreenAbout.png)
+<p align="left">
+    <img src="About.png" alt="About">
+</p>

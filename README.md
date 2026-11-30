@@ -4,7 +4,7 @@
 
 ----
 
-![CapturaScreen](https://github.com/eldersouza/CapturaScreen/assets/brand/Banner.png)
+![CapturaScreen](assets/brand/Banner.png)
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE.md)
 [![Chat](https://img.shields.io/badge/chat-on_gitter-yellow.svg?style=flat-square&logo=gitter)](https://github.com/eldersouza/CapturaScreen)
@@ -19,7 +19,7 @@
 
 Capture Screen, WebCam, Audio, Cursor, Mouse Clicks and Keystrokes.
 
-<a href="docs/Screenshots"><img src="https://github.com/eldersouza/CapturaScreen/docs/Screenshots/Home.png" style="max-width: 200px"></a>
+![](docs/Screenshots/Home.png)
 
 ## Features
 
