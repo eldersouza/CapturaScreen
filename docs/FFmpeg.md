@@ -13,6 +13,4 @@ If it is installed globally (available in PATH), you don't have to do anything.
 If you don't have FFmpeg or want to update, use the inbuilt **FFmpeg Downloader**.
 FFmpeg needs to be downloaded only once.
 
-In cases where the **FFmpeg Downloader** fails, please download manually from <https://ffmpeg.zeranoe.com/builds/> and set FFmpeg folder in `Configure | FFmpeg`.
-
-If you don't want to use FFmpeg, you can switch to `SharpAvi`.
+In cases where the **FFmpeg Downloader** fails, please download manually from <https://www.gyan.dev/ffmpeg/builds/> and set FFmpeg folder in `Configure | FFmpeg`.

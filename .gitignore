@@ -18,6 +18,7 @@ TestResults/
 /tools
 
 /temp/
+/backup
 /dist/
 *.pfx
 Bugs Encontrados.txt

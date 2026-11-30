@@ -1,6 +1,6 @@
 # Portable
 
-Starting from v9.0.0, for portable builds:
+Starting from v0.9.0, for portable builds:
 
 1. Settings are stored in `Settings` folder in app folder by default.
    Deleting the `Settings` folder will cause settings to be saved at `%AppData%\Captura`.
