@@ -4,7 +4,7 @@
 #define MyAppPublisher "Elder Souza"
 #define MyAppURL "https://github.com/eldersouza/CapturaScreen"
 #define MyAppExeName "CapturaScreen.exe"
-#define MyAppVersion "0.9.1"
+#define MyAppVersion "0.9.2"
 
 [Setup]
 AppId={{74B6F100-DA07-4623-B79D-0D5812B5D8E6}}

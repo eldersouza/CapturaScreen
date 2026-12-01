@@ -1,6 +1,6 @@
 [Setup]
 AppName=CapturaScreen
-AppVersion=v0.9.1
+AppVersion=v0.9.2
 
 ; Allows the user to choose the extraction folder (defaults to the Desktop)
 DefaultDirName={userdesktop}\CapturaScreen
