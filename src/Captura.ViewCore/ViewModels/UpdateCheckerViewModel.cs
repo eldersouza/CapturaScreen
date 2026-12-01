@@ -14,7 +14,7 @@ namespace Captura.ViewModels
         public UpdateCheckerViewModel(IUpdateChecker UpdateChecker)
         {
             _updateChecker = UpdateChecker;
-            BuildName = UpdateChecker.BuildName;
+            BuildName = NormalizeBuildName(UpdateChecker.BuildName);
 
             Check();
 
@@ -45,21 +45,47 @@ namespace Captura.ViewModels
                     if (newVersion != null)
                     {
                         UpdateAvailable = true;
-
                         NewVersion = "v" + newVersion;
+                    }
+                    else
+                    {
+                        NewVersion = null;
                     }
                 }
                 catch (Exception e)
                 {
                     Console.WriteLine(e.ToString());
-
                     CheckFailed = true;
+                    NewVersion = null;
                 }
                 finally
                 {
                     Checking = false;
                 }
             });
+        }
+
+        static string NormalizeBuildName(string BuildName)
+        {
+            if (string.IsNullOrWhiteSpace(BuildName))
+                return "STABLE";
+
+            switch (BuildName.Trim().ToUpperInvariant())
+            {
+                case "DEV":
+                    return "DEV";
+                case "CI":
+                case "NIGHTLY":
+                    return "CI";
+                case "ALPHA":
+                    return "ALPHA";
+                case "BETA":
+                    return "BETA";
+                case "RC":
+                    return "RC";
+                default:
+                    return "STABLE";
+            }
         }
 
         bool _checking, _available, _checkFailed;

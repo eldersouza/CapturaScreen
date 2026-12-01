@@ -73,13 +73,10 @@ namespace Captura
 
         static void BindUpdateChecker(IBinder Binder)
         {
-            var version = ServiceProvider.AppVersion;
-
-            if (version?.Major == 0)
-            {
-                Binder.Bind<IUpdateChecker, DevUpdateChecker>();
-            }
-            else Binder.Bind<IUpdateChecker, UpdateChecker>();
+            // The project follows SemVer tags from GitHub releases (for example v0.9.1, v0.9.1-beta.1, v0.9.1-rc.1).
+            // A stable 0.x release is still a valid official release, so the standard release checker must be used
+            // regardless of whether the major version is 0 or higher.
+            Binder.Bind<IUpdateChecker, UpdateChecker>();
         }
 
         static void BindAudioSource(IBinder Binder)

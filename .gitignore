@@ -23,4 +23,12 @@ TestResults/
 *.pfx
 Bugs Encontrados.txt
 instruções.txt
+
+# Markdown
 TODO.md
+MEMORY.md
+BUGS.md
+IMPROVEMENTS.md
+
+# Build logs
+buildlog*.txt

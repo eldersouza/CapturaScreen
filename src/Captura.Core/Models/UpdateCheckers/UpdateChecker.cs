@@ -11,12 +11,13 @@ namespace Captura.Models
     {
         readonly ProxySettings _proxySettings;
         readonly Version _currentVersion;
+        string _buildName = "STABLE";
 
         public UpdateChecker(ProxySettings ProxySettings)
         {
             _proxySettings = ProxySettings;
-
             _currentVersion = ServiceProvider.AppVersion;
+            _buildName = GetBuildNameFromVersion(_currentVersion);
         }
 
         public void GoToDownloadsPage()
@@ -31,25 +32,76 @@ namespace Captura.Models
         {
             using (var w = new WebClient { Proxy = _proxySettings.GetWebProxy() })
             {
-                // User Agent header required by GitHub api
                 w.Headers.Add("user-agent", "CapturaScreen");
 
                 var result = await w.DownloadStringTaskAsync(LatestReleaseUrl);
-
                 var jObj = JObject.Parse(result);
 
-                // tag_name = v0.0.0 for stable releases
-                var version = Version.Parse(jObj["tag_name"].ToString().Substring(1));
+                var tagName = jObj["tag_name"]?.ToString();
+                if (string.IsNullOrWhiteSpace(tagName))
+                    return null;
+
+                _buildName = GetBuildNameFromTag(tagName);
+
+                var baseTag = tagName.Trim();
+                if (baseTag.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+                    baseTag = baseTag.Substring(1);
+
+                var separatorIndex = baseTag.IndexOf('-');
+                if (separatorIndex >= 0)
+                    baseTag = baseTag.Substring(0, separatorIndex);
+
+                var version = Version.Parse(baseTag);
 
                 if (version > _currentVersion)
-                {
                     return version;
-                }
-            }
 
-            return null;
+                return null;
+            }
         }
 
-        public string BuildName => "STABLE";
+        public string BuildName => _buildName;
+
+        static string GetBuildNameFromVersion(Version Version)
+        {
+            if (Version == null)
+                return "STABLE";
+
+            return "STABLE";
+        }
+
+        static string GetBuildNameFromTag(string TagName)
+        {
+            if (string.IsNullOrWhiteSpace(TagName))
+                return "STABLE";
+
+            var normalized = TagName.Trim();
+            if (normalized.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+                normalized = normalized.Substring(1);
+
+            var separatorIndex = normalized.IndexOf('-');
+            if (separatorIndex < 0)
+                return "STABLE";
+
+            var stage = normalized.Substring(separatorIndex + 1).Split('.')[0].Trim();
+
+            switch (stage.ToUpperInvariant())
+            {
+                case "DEV":
+                    return "DEV";
+                case "CI":
+                    return "CI";
+                case "NIGHTLY":
+                    return "CI";
+                case "ALPHA":
+                    return "ALPHA";
+                case "BETA":
+                    return "BETA";
+                case "RC":
+                    return "RC";
+                default:
+                    return "STABLE";
+            }
+        }
     }
 }

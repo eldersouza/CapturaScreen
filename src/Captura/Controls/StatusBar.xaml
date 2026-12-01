@@ -26,7 +26,8 @@
         <TextBlock Foreground="{DynamicResource Accent}"
                    Text="{Binding BuildName}"
                    VerticalAlignment="Center"
-                   Grid.Column="1"/>
+                   Grid.Column="1"
+                   Margin="0,0,8,0"/>
 
         <Button Grid.Column="0"
                 Visibility="{Binding Checking, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -55,6 +56,23 @@
 
                 <TextBlock Text="Checking for updates ..."/>
             </DockPanel>
+        </Button>
+
+        <Button Grid.Column="0"
+                Command="{Binding GoToDownload}"
+                ToolTip="Download Update"
+                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Button.Content>
+                <DockPanel>
+                    <Path Data="{Binding Icons.Download, Source={StaticResource ServiceLocator}}"
+                          Width="12"
+                          Height="12"
+                          Fill="#ffb300"/>
+
+                    <TextBlock Text="Update Available"/>
+                    <TextBlock Margin="4,0,0,0" Text="({Binding NewVersion})"/>
+                </DockPanel>
+            </Button.Content>
         </Button>
 
         <Button Grid.Column="0"

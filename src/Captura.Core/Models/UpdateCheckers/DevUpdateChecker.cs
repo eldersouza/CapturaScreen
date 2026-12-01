@@ -31,21 +31,32 @@ namespace Captura.Models
         {
             using (var w = new WebClient { Proxy = _proxySettings.GetWebProxy() })
             {
-                var result = await w.DownloadStringTaskAsync(MasterBuildUrl);
+                w.Headers.Add("user-agent", "CapturaScreen");
 
+                var result = await w.DownloadStringTaskAsync(MasterBuildUrl);
                 var jObj = JObject.Parse(result);
 
-                var version = Version.Parse(jObj["build"]["version"].ToString());
+                var tagName = jObj["tag_name"]?.ToString();
+                if (string.IsNullOrWhiteSpace(tagName))
+                    return null;
+
+                var normalized = tagName.Trim();
+                if (normalized.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+                    normalized = normalized.Substring(1);
+
+                var separatorIndex = normalized.IndexOf('-');
+                if (separatorIndex >= 0)
+                    normalized = normalized.Substring(0, separatorIndex);
+
+                var version = Version.Parse(normalized);
 
                 if (version > _currentVersion)
-                {
                     return version;
-                }
             }
 
             return null;
         }
 
-        public string BuildName => _currentVersion.Build == 0 ? "DEV" : "CI";
+        public string BuildName => "CI";
     }
 }
