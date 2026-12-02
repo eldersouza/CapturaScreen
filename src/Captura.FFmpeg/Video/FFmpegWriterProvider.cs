@@ -20,12 +20,15 @@ namespace Captura.FFmpeg
 
         public IEnumerator<IVideoWriterItem> GetEnumerator()
         {
-            yield return new X264VideoCodec();
+            // AVI XVid
             yield return new XvidVideoCodec();
 
-            // Hardware
-            yield return new QsvHevcVideoCodec();
+            // H.264/AVC
+            yield return new X264VideoCodec();
             yield return NvencVideoCodec.CreateH264();
+
+            // H.265/HEVC
+            yield return new QsvHevcVideoCodec();
             yield return NvencVideoCodec.CreateHevc();
 
             // Custom
