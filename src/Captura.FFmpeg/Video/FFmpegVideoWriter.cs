@@ -19,7 +19,11 @@ namespace Captura.FFmpeg
         byte[] _videoBuffer;
         byte[] _lastVideoFrame;
 
-        readonly object _frameWriteLock = new object();
+        // This semaphore helps prevent FFmpeg audio/video pipes getting deadlocked.
+        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(5);
+
+        // Timeout used with Semaphores, if elapsed would mean FFmpeg might be deadlocked.
+        readonly TimeSpan _spTimeout = TimeSpan.FromMilliseconds(50);
 
         static string GetPipeName() => $"captura-{Guid.NewGuid()}";
 
@@ -42,20 +46,12 @@ namespace Captura.FFmpeg
 
             _videoBuffer = new byte[(int)(w * h * (nv12 ? 1.5 : 4))];
 
-            Console.WriteLine($"Video Buffer Allocated: {_videoBuffer.Length}");
-
             var videoPipeName = GetPipeName();
 
             var argsBuilder = new FFmpegArgsBuilder();
 
-            //argsBuilder.AddInputPipe(videoPipeName)
-            //    .AddArg("thread_queue_size", 512)
-            //    .AddArg("framerate", Args.FrameRate)
-            //    .SetFormat("rawvideo")
-            //    .AddArg("pix_fmt", nv12 ? "nv12" : "rgb32")
-            //    .SetVideoSize(w, h);
-
             argsBuilder.AddInputPipe(videoPipeName)
+                .AddArg("thread_queue_size", 512)
                 .AddArg("framerate", Args.FrameRate)
                 .SetFormat("rawvideo")
                 .AddArg("pix_fmt", nv12 ? "nv12" : "rgb32")
@@ -65,7 +61,7 @@ namespace Captura.FFmpeg
                 .SetFrameRate(Args.FrameRate);
 
             Args.VideoCodec.Apply(settings, Args, output);
-            
+
             if (settings.Resize)
             {
                 var width = settings.ResizeWidth;
@@ -84,14 +80,8 @@ namespace Captura.FFmpeg
             {
                 var audioPipeName = GetPipeName();
 
-                //argsBuilder.AddInputPipe(audioPipeName)
-                //    .AddArg("thread_queue_size", 512)
-                //    .SetFormat("s16le")
-                //    .SetAudioCodec("pcm_s16le")
-                //    .SetAudioFrequency(Args.Frequency)
-                //    .SetAudioChannels(Args.Channels);
-
                 argsBuilder.AddInputPipe(audioPipeName)
+                    .AddArg("thread_queue_size", 512)
                     .SetFormat("s16le")
                     .SetAudioCodec("pcm_s16le")
                     .SetAudioFrequency(Args.Frequency)
@@ -107,25 +97,9 @@ namespace Captura.FFmpeg
                                             * (wf.BitsPerSample / 8.0));
 
                 // UpdatePeriod * Frequency * (Bytes per Second) * Channels * 2
-                //var audioBufferSize = (int)((1000.0 / Args.FrameRate) * 44.1 * 2 * 2 * 2);
+                var audioBufferSize = (int)((1000.0 / Args.FrameRate) * 44.1 * 2 * 2 * 2);
 
-                var audioBufferSize = Math.Max(
-                    1024 * 1024,
-                    (int)(wf.SampleRate * wf.Channels * (wf.BitsPerSample / 8.0) * 0.5) // meio segundo de buffer mínimo
-                );
-
-                _audioPipe = new NamedPipeServerStream(
-                    audioPipeName,
-                    PipeDirection.Out,
-                    1,
-                    PipeTransmissionMode.Byte,
-                    PipeOptions.Asynchronous,
-                    0,
-                    audioBufferSize);
-
-                //var audioBufferSize = 2 * 1024 * 1024;
-
-                //_audioPipe = new NamedPipeServerStream(audioPipeName, PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, audioBufferSize);
+                _audioPipe = new NamedPipeServerStream(audioPipeName, PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, audioBufferSize);
             }
 
             _ffmpegIn = new NamedPipeServerStream(videoPipeName, PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, _videoBuffer.Length);
@@ -138,6 +112,7 @@ namespace Captura.FFmpeg
         /// </summary>
         public void Dispose()
         {
+            _lastFrameTask?.Wait();
             _lastAudio?.Wait();
 
             _ffmpegIn.Dispose();
@@ -172,7 +147,7 @@ namespace Captura.FFmpeg
 
             if (_ffmpegProcess.HasExited)
             {
-                throw new FFmpegException( _ffmpegProcess.ExitCode);
+                throw new FFmpegException(_ffmpegProcess.ExitCode);
             }
 
             if (_firstAudio)
@@ -185,70 +160,138 @@ namespace Captura.FFmpeg
                 _firstAudio = false;
             }
 
+            // We don't need semaphores for audio since audio frames arrive less often.
             _lastAudio?.Wait();
+
+            // Drop audio bytes to sync with video once we've reached stability from frame side.
+            if (_initialStability)
+            {
+                var audioBytesToDrop = _skippedFrames * _audioBytesPerFrame - _audioBytesDropped;
+
+                // Drop whole buffer
+                if (audioBytesToDrop >= Length)
+                {
+                    _audioBytesDropped += Length;
+                    return;
+                }
+
+                // Drop part of buffer
+                if (audioBytesToDrop > 0)
+                {
+                    Offset += audioBytesToDrop;
+                    Length -= audioBytesToDrop;
+                    _audioBytesDropped += audioBytesToDrop;
+                }
+            }
 
             _lastAudio = _audioPipe.WriteAsync(Buffer, Offset, Length);
         }
 
         bool _firstFrame = true;
+
+        bool _initialStability;
+        int _frameStreak;
+        const int FrameStreakThreshold = 50;
+        int _skippedFrames;
         readonly int _audioBytesPerFrame;
+        int _audioBytesDropped;
+
+        Task _lastFrameTask;
 
         /// <summary>
         /// Writes an Image frame.
         /// </summary>
         public void WriteFrame(IBitmapFrame Frame)
         {
-            lock (_frameWriteLock)
+            if (_ffmpegProcess.HasExited)
             {
-                if (_ffmpegProcess.HasExited)
+                Frame.Dispose();
+                throw new FFmpegException(_ffmpegProcess.ExitCode);
+            }
+
+            if (_firstFrame)
+            {
+                if (!_ffmpegIn.WaitForConnection(5000))
                 {
-                    Frame.Dispose();
-                    throw new FFmpegException(_ffmpegProcess.ExitCode);
+                    throw new Exception("Cannot connect Video pipe to FFmpeg");
                 }
 
-                if (_firstFrame)
+                _firstFrame = false;
+            }
+
+            if (_lastFrameTask == null)
+            {
+                _lastFrameTask = Task.CompletedTask;
+            }
+
+            if (!(Frame is RepeatFrame))
+            {
+                using (Frame)
                 {
-                    if (!_ffmpegIn.WaitForConnection(5000))
+                    if (Frame.Unwrap() is INV12Frame nv12Frame)
                     {
-                        throw new Exception("Cannot connect Video pipe to FFmpeg");
+                        nv12Frame.CopyNV12To(_videoBuffer);
                     }
-
-                    Console.WriteLine($"FFmpegVideoWriter.WriteFrame: connected to pipe. videoBufferLen={_videoBuffer.Length}");
-                    _firstFrame = false;
+                    else Frame.CopyTo(_videoBuffer);
                 }
 
-                if (!(Frame is RepeatFrame))
+                // Reuse the previous-frame buffer. Allocating a full frame for every
+                // frame puts large objects on the LOH and can exhaust memory during
+                // long or high-resolution recordings.
+                _lastVideoFrame ??= new byte[_videoBuffer.Length];
+                Buffer.BlockCopy(_videoBuffer, 0, _lastVideoFrame, 0, _videoBuffer.Length);
+            }
+            else if (_lastVideoFrame == null)
+            {
+                return;
+            }
+            else
+            {
+                Buffer.BlockCopy(_lastVideoFrame, 0, _videoBuffer, 0, _videoBuffer.Length);
+            }
+
+            // Drop frames if semaphore cannot be acquired soon enough.
+            // Frames are dropped mostly in the beginning of recording till at least one audio frame is received.
+            if (!_spVideo.Wait(_spTimeout))
+            {
+                ++_skippedFrames;
+                _frameStreak = 0;
+                return;
+            }
+
+            // Most of the drops happen in beginning of video, once that stops, sync can be done.
+            if (!_initialStability)
+            {
+                ++_frameStreak;
+                if (_frameStreak > FrameStreakThreshold)
                 {
-                    using (Frame)
+                    _initialStability = true;
+                }
+            }
+
+            try
+            {
+                // Check if last write failed.
+                if (_lastFrameTask != null && _lastFrameTask.IsFaulted)
+                {
+                    _lastFrameTask.Wait();
+                }
+
+                _lastFrameTask = _lastFrameTask.ContinueWith(async M =>
+                {
+                    try
                     {
-                        if (Frame.Unwrap() is INV12Frame nv12Frame)
-                        {
-                            nv12Frame.CopyNV12To(_videoBuffer);
-                        }
-                        else Frame.CopyTo(_videoBuffer);
+                        await _ffmpegIn.WriteAsync(_videoBuffer, 0, _videoBuffer.Length);
                     }
-
-                    var nz = 0;
-                    foreach (var b in _videoBuffer)
+                    finally
                     {
-                        if (b != 0) ++nz;
+                        _spVideo.Release();
                     }
-
-                    Console.WriteLine($"FFmpegVideoWriter.WriteFrame: nonZero={nz}/{_videoBuffer.Length}");
-
-                    _lastVideoFrame = new byte[_videoBuffer.Length];
-                    Buffer.BlockCopy(_videoBuffer, 0, _lastVideoFrame, 0, _videoBuffer.Length);
-                }
-                else if (_lastVideoFrame == null)
-                {
-                    return;
-                }
-                else
-                {
-                    Buffer.BlockCopy(_lastVideoFrame, 0, _videoBuffer, 0, _videoBuffer.Length);
-                }
-
-                _ffmpegIn.Write(_videoBuffer, 0, _videoBuffer.Length);
+                });
+            }
+            catch (Exception e) when (_ffmpegProcess.HasExited)
+            {
+                throw new FFmpegException(_ffmpegProcess.ExitCode, e);
             }
         }
     }
