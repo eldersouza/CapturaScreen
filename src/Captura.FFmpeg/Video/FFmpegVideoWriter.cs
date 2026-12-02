@@ -20,16 +20,17 @@ namespace Captura.FFmpeg
         byte[] _lastVideoFrame;
 
         // Semaphore limits pending frames to prevent pipe saturation.
-        // Increased to 500 from 5 to handle high-throughput recordings without freezing.
-        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(500);
+        // Increased to 1000 from 500 to handle high-resolution recordings without excessive drops.
+        // Each frame can occupy the semaphore for an indeterminate amount of time while FFmpeg processes it.
+        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(1000);
 
         // Timeout for acquiring the semaphore. If exceeded, frame is dropped
-        // (backpressure mode). Prevents indefinite blocking when FFmpeg is slow.
-        readonly TimeSpan _spTimeout = TimeSpan.FromMilliseconds(100);
+        // (backpressure mode). Reduced from 100ms to 50ms for faster reaction to pipe saturation.
+        readonly TimeSpan _spTimeout = TimeSpan.FromMilliseconds(50);
 
         // If too many frames are dropped in a row, FFmpeg might be stuck and
         // further recording will just fill buffers. Stop early with a clear error.
-        const int MaxExcessiveDrops = 1000;
+        const int MaxExcessiveDrops = 5000;
         int _excessiveDropStreak;
 
         static string GetPipeName() => $"captura-{Guid.NewGuid()}";
