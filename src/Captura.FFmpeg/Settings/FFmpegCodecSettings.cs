@@ -10,7 +10,7 @@
 
         public string Args
         {
-            get => Get("-vcodec libx264 -crf 30 -pix_fmt yuv420p -preset ultrafast");
+            get => Get("-c:v libx264 -crf 30 -pix_fmt yuv420p -preset ultrafast");
             set => Set(value);
         }
 

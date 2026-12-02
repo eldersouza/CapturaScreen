@@ -15,7 +15,7 @@ namespace Captura.FFmpeg
             // quality: 31 (lowest) to 1 (highest)
             var qscale = 31 - ((WriterArgs.VideoQuality - 1) * 30) / 99;
 
-            OutputArgs.AddArg("vcodec", "libxvid")
+            OutputArgs.AddArg("c:v", "libxvid")
                 .AddArg("qscale:v", qscale);
         }
     }

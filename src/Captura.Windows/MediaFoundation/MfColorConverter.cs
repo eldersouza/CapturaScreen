@@ -112,15 +112,6 @@ namespace Captura.Windows.MediaFoundation
                 Array.Clear(Output, copyLength, Output.Length - copyLength);
             }
 
-            var nonZero = 0;
-            for (var i = 0; i < copyLength; i++)
-            {
-                if (Output[i] != 0)
-                    ++nonZero;
-            }
-
-            Console.WriteLine($"MfColorConverter.Convert: outputLen={Output.Length}, copied={copyLength}, srcLen={srcLength}, nonZero={nonZero}");
-
             buffer.Unlock();
         }
 

@@ -43,7 +43,7 @@
 
         public FFmpegInputArgs SetAudioCodec(string Codec)
         {
-            return AddArg("acodec", Codec);
+            return AddArg("c:a", Codec);
         }
 
         public FFmpegInputArgs SetAudioFrequency(int Frequency)

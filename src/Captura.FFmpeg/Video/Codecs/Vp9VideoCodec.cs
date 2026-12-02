@@ -15,7 +15,7 @@ namespace Captura.FFmpeg
             // quality: 63 (lowest) to 0 (highest)
             var crf = (63 * (100 - WriterArgs.VideoQuality)) / 99;
 
-            OutputArgs.AddArg("vcodec", "libvpx-vp9")
+            OutputArgs.AddArg("c:v", "libvpx-vp9")
                 .AddArg("crf", crf)
                 .AddArg("b:v", 0);
         }

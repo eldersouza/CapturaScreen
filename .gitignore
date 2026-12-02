@@ -1,0 +1,23 @@
+# Build Output
+bin/
+obj/
+
+# NuGet
+*.nupkg
+packages/
+
+# Visual Studio
+.vs/
+.vscode/
+publish/
+TestResults/
+*.suo
+*.user
+
+# Build logs
+buildlog*.txt
+
+# Other
+temp/
+dist/
+*.pfx
