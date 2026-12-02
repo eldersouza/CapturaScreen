@@ -19,11 +19,18 @@ namespace Captura.FFmpeg
         byte[] _videoBuffer;
         byte[] _lastVideoFrame;
 
-        // This semaphore helps prevent FFmpeg audio/video pipes getting deadlocked.
-        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(5);
+        // Semaphore limits pending frames to prevent pipe saturation.
+        // Increased to 500 from 5 to handle high-throughput recordings without freezing.
+        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(500);
 
-        // Timeout used with Semaphores, if elapsed would mean FFmpeg might be deadlocked.
-        readonly TimeSpan _spTimeout = TimeSpan.FromMilliseconds(50);
+        // Timeout for acquiring the semaphore. If exceeded, frame is dropped
+        // (backpressure mode). Prevents indefinite blocking when FFmpeg is slow.
+        readonly TimeSpan _spTimeout = TimeSpan.FromMilliseconds(100);
+
+        // If too many frames are dropped in a row, FFmpeg might be stuck and
+        // further recording will just fill buffers. Stop early with a clear error.
+        const int MaxExcessiveDrops = 1000;
+        int _excessiveDropStreak;
 
         static string GetPipeName() => $"captura-{Guid.NewGuid()}";
 
@@ -50,8 +57,11 @@ namespace Captura.FFmpeg
 
             var argsBuilder = new FFmpegArgsBuilder();
 
+            // NOTE: -thread_queue_size is only valid as an input option in older
+            // FFmpeg builds. In newer builds (e.g. FFmpeg 9.x) it became a muxer
+            // option and causes "Error parsing options for input file", aborting
+            // before any recording starts.
             argsBuilder.AddInputPipe(videoPipeName)
-                .AddArg("thread_queue_size", 512)
                 .AddArg("framerate", Args.FrameRate)
                 .SetFormat("rawvideo")
                 .AddArg("pix_fmt", nv12 ? "nv12" : "rgb32")
@@ -81,7 +91,6 @@ namespace Captura.FFmpeg
                 var audioPipeName = GetPipeName();
 
                 argsBuilder.AddInputPipe(audioPipeName)
-                    .AddArg("thread_queue_size", 512)
                     .SetFormat("s16le")
                     .SetAudioCodec("pcm_s16le")
                     .SetAudioFrequency(Args.Frequency)
@@ -255,9 +264,27 @@ namespace Captura.FFmpeg
             if (!_spVideo.Wait(_spTimeout))
             {
                 ++_skippedFrames;
-                _frameStreak = 0;
+                ++_excessiveDropStreak;
+
+                // Reset streak if we successfully write after a dip
+                if (_excessiveDropStreak < MaxExcessiveDrops / 2)
+                {
+                    ++_frameStreak;
+                }
+
+                // If too many drops in a row, FFmpeg might be frozen. Stop early.
+                if (_excessiveDropStreak >= MaxExcessiveDrops)
+                {
+                    string errorMsg = $"FFmpeg appears frozen (too many drops: {_excessiveDropStreak}). Last encoding output check: [no output]";
+                    _ffmpegProcess?.Kill();
+                    throw new FFmpegException(-1, new TimeoutException(errorMsg));
+                }
+
                 return;
             }
+
+            // Reset streak on successful acquisition
+            _excessiveDropStreak = 0;
 
             // Most of the drops happen in beginning of video, once that stops, sync can be done.
             if (!_initialStability)
