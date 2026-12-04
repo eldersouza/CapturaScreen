@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Captura.Audio;
@@ -84,9 +85,15 @@ namespace Captura.ViewModels
 
             if (Bmp != null)
             {
+                // Generate filename once so all writers use the same file
+                var fileName = FileName ?? _settings.GetFileName(_settings.ScreenShots.ImageFormat.ToString().ToLower(), null);
+
+                // Ensure the path is fully qualified and normalized (handles forward slashes in FilenameFormat)
+                fileName = Path.GetFullPath(fileName);
+
                 var allTasks = AvailableImageWriters
                     .Where(M => M.Active)
-                    .Select(M => M.Save(Bmp, _settings.ScreenShots.ImageFormat, FileName));
+                    .Select(M => M.Save(Bmp, _settings.ScreenShots.ImageFormat, fileName));
 
                 await Task.WhenAll(allTasks).ContinueWith(T => Bmp.Dispose());
             }

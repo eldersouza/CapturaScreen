@@ -221,10 +221,12 @@ namespace Captura
                 return path;
 
             var i = 1;
+            var directory = Path.GetDirectoryName(path);
+            var fileNameWithoutExt = Path.GetFileNameWithoutExtension(path);
 
             do
             {
-                path = Path.Combine(outPath, $"{filename} ({i++}){Extension}");
+                path = Path.Combine(directory, $"{fileNameWithoutExt} ({i++}){Extension}");
             }
             while (File.Exists(path));
 
