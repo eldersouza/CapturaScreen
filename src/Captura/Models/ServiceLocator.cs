@@ -78,5 +78,7 @@ namespace Captura
         public VideoSourcesViewModel VideoSourcesViewModel => ServiceProvider.Get<VideoSourcesViewModel>();
 
         public RecordingViewModel RecordingViewModel => ServiceProvider.Get<RecordingViewModel>();
+
+        public ScreenShotsSettingsViewModel ScreenShotsSettingsViewModel => ServiceProvider.Get<ScreenShotsSettingsViewModel>();
     }
 }

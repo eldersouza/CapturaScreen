@@ -31,14 +31,36 @@
                           SelectedItem="{Binding Settings.ScreenShots.ImageFormat, Mode=TwoWay}"/>
             </DockPanel>
 
-            <DockPanel Margin="0,5">
-                <Label Content="External Editor"
-                       ContentStringFormat="{}{0}: "
-                       Margin="0,0,5,0"/>
+            <!-- Separator -->
+            <Separator Margin="0,5" Height="1" Background="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"/>
 
-                <TextBox Text="{Binding Settings.ScreenShots.ExternalEditor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         Margin="5"/>
-            </DockPanel>
+            <!-- External Editor Dropdown -->
+            <StackPanel Margin="0,5" DataContext="{Binding ScreenShotsSettingsViewModel, Source={StaticResource ServiceLocator}}">
+                <DockPanel>
+                    <Label Content="External Editor"
+                           ContentStringFormat="{}{0}: "
+                           Margin="0,0,5,0"/>
+
+                    <ComboBox x:Name="EditorComboBox"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding AvailableEditors}"
+                              SelectedItem="{Binding SelectedEditor, Mode=TwoWay}"
+                              DisplayMemberPath="NomeAmigavel"
+                              Margin="5"
+                              MinWidth="200"
+                              SelectionChanged="EditorComboBox_SelectionChanged"/>
+                </DockPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                    <Button Content="Refresh"
+                            Command="{Binding RefreshCommand}"
+                            Margin="0,0,5,0"
+                            Padding="10,2"/>
+                    <Button Content="Reset"
+                            Command="{Binding ResetCommand}"
+                            Padding="10,2"/>
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
         <GridSplitter Grid.Column="1"
                       Width="1"

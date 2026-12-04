@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Windows;
+using Captura.Loc;
 using Captura.Views;
 
 namespace Captura.Models
@@ -34,8 +35,24 @@ namespace Captura.Models
         public void EditImage(string FileName)
         {
             var settings = ServiceProvider.Get<Settings>().ScreenShots;
-            Process.Start(settings.ExternalEditor, $"\"{FileName}\"");
-        }
+            var editorPath = settings.ExternalEditor;
+
+            if (string.IsNullOrWhiteSpace(editorPath))
+            {
+                editorPath = "mspaint";
+            }
+
+            try
+            {
+                Process.Start(editorPath, $"\"{FileName}\"");
+            }
+            catch (Exception ex)
+            {
+                var messageProvider = ServiceProvider.Get<IMessageProvider>();
+                var loc = ServiceProvider.Get<ILocalizationProvider>();
+                messageProvider.ShowException(ex, $"Failed to open external editor: {editorPath}");
+            }
+        }
 
         public void TrimMedia(string FileName)
         {

@@ -1,4 +1,6 @@
-﻿namespace Captura
+﻿using System.Collections.Generic;
+
+namespace Captura
 {
     public class ScreenShotSettings : PropertyStore
     {
@@ -24,6 +26,27 @@
         {
             get => Get("mspaint");
             set => Set(value);
+        }
+
+        public IEnumerable<string> GetImageExtensions()
+        {
+            switch (ImageFormat)
+            {
+                case ImageFormats.Jpg:
+                    yield return ".jpg";
+                    yield return ".jpeg";
+                    break;
+                case ImageFormats.Png:
+                    yield return ".png";
+                    break;
+                case ImageFormats.Gif:
+                    yield return ".gif";
+                    break;
+                case ImageFormats.Bmp:
+                    yield return ".bmp";
+                    yield return ".dib";
+                    break;
+            }
         }
     }
 }

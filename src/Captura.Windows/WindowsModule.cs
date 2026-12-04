@@ -5,6 +5,7 @@ using Captura.Video;
 using Captura.Webcam;
 using Captura.Windows.Gdi;
 using Captura.Windows.MediaFoundation;
+using Captura.Windows.Services;
 
 namespace Captura.Windows
 {
@@ -24,12 +25,13 @@ namespace Captura.Windows
             Binder.Bind<IClipboardService, ClipboardService>();
             Binder.Bind<IImagingSystem, DrawingImagingSystem>();
             Binder.Bind<IWebCamProvider, WebcamProvider>();
+            Binder.Bind<IImageEditorDetector>(() => new Win32EditorDetector(), true);
 
             foreach (var audioItem in MfAudioItem.Items)
             {
                 Binder.Bind<IAudioWriterItem>(() => audioItem);
             }
-        }
+        }
 
         public static void Unload()
         {

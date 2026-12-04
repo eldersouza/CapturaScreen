@@ -16,6 +16,7 @@ namespace Captura.ViewModels
             Binder.BindSingleton<RecentViewModel>();
             Binder.BindSingleton<UpdateCheckerViewModel>();
             Binder.BindSingleton<ScreenShotViewModel>();
+            Binder.BindSingleton<ScreenShotsSettingsViewModel>();
             Binder.BindSingleton<RecordingViewModel>();
             Binder.BindSingleton<MainViewModel>();
             Binder.BindSingleton<HotkeysViewModel>();
