@@ -31,7 +31,8 @@ namespace Captura.ViewModels
                 {
                     if (value != null && !value.IsCustom)
                     {
-                        _settings.ScreenShots.ExternalEditor = value.CaminhoExe;
+                        // For UWP editors, store AUMID; for Win32, store exe path
+                        _settings.ScreenShots.ExternalEditor = value.IsUwp ? value.Aumid : value.ExePath;
                     }
                 }
             }
@@ -59,16 +60,34 @@ namespace Captura.ViewModels
                     await LoadEditorsAsync(forceRefresh: true);
                 });
 
-            // Load editors on startup
-            _ = LoadEditorsAsync();
+            // Load from cache on startup (if valid), or run detection if cache is empty
+            _ = LoadEditorsAsync(forceRefresh: false, cacheOnly: true);
         }
 
-        public async Task LoadEditorsAsync(bool forceRefresh = false)
+        public async Task LoadEditorsAsync(bool forceRefresh = false, bool cacheOnly = false)
         {
             try
             {
-                var extensions = _settings.ScreenShots.GetImageExtensions().ToList();
-                var editors = await _editorDetector.DetectAsync(extensions);
+                List<EditorInfo> editors;
+
+                if (cacheOnly)
+                {
+                    // Only load from cache
+                    editors = (await _editorDetector.LoadFromCacheAsync()).ToList();
+                    
+                    // If cache is empty, run detection (same as Refresh button)
+                    if (!editors.Any())
+                    {
+                        var extensions = _settings.ScreenShots.GetImageExtensions().ToList();
+                        editors = (await _editorDetector.DetectAsync(extensions)).ToList();
+                    }
+                }
+                else
+                {
+                    // Normal mode: run detection (cache used if valid)
+                    var extensions = _settings.ScreenShots.GetImageExtensions().ToList();
+                    editors = (await _editorDetector.DetectAsync(extensions)).ToList();
+                }
 
                 AvailableEditors.Clear();
                 foreach (var editor in editors)
@@ -79,31 +98,35 @@ namespace Captura.ViewModels
                 // Add "Custom..." option at the end
                 AvailableEditors.Add(new EditorInfo
                 {
-                    NomeAmigavel = "Custom...",
-                    CaminhoExe = "",
+                    FriendlyName = "Custom...",
+                    ExePath = "",
                     IsCustom = true
                 });
 
                 // Select the current editor if it matches, otherwise select first non-custom
-                var currentExe = _settings.ScreenShots.ExternalEditor;
-                var match = AvailableEditors.FirstOrDefault(e => !e.IsCustom &&
-                    string.Equals(e.CaminhoExe, currentExe, StringComparison.OrdinalIgnoreCase));
+                var currentValue = _settings.ScreenShots.ExternalEditor;
+                EditorInfo match = null;
+
+                if (!string.IsNullOrWhiteSpace(currentValue))
+                {
+                    // Try to match by exe path (Win32) or AUMID (UWP)
+                    match = AvailableEditors.FirstOrDefault(e => !e.IsCustom &&
+                        (e.IsUwp 
+                            ? string.Equals(e.Aumid, currentValue, StringComparison.OrdinalIgnoreCase)
+                            : string.Equals(e.ExePath, currentValue, StringComparison.OrdinalIgnoreCase)));
+                }
 
                 if (match != null)
                 {
                     SelectedEditor = match;
                 }
-                else if (!string.IsNullOrWhiteSpace(currentExe))
+                else if (!string.IsNullOrWhiteSpace(currentValue))
                 {
-                    // Current value is custom - update the "Custom..." item with saved path and select it
-                    var customItem = AvailableEditors.FirstOrDefault(e => e.IsCustom);
-                    if (customItem != null)
+                    // Current value not in list - select first detected editor as fallback
+                    var firstEditor = AvailableEditors.FirstOrDefault(e => !e.IsCustom);
+                    if (firstEditor != null)
                     {
-                        var name = System.IO.Path.GetFileNameWithoutExtension(currentExe);
-                        customItem.NomeAmigavel = name;
-                        customItem.CaminhoExe = currentExe;
-                        OnPropertyChanged(nameof(AvailableEditors));
-                        SelectedEditor = customItem;
+                        SelectedEditor = firstEditor;
                     }
                 }
                 else
@@ -127,7 +150,7 @@ namespace Captura.ViewModels
 
                 // Check if this custom editor is already in the list (not the "Custom..." item)
                 var existingCustom = AvailableEditors.FirstOrDefault(e => !e.IsCustom &&
-                    string.Equals(e.CaminhoExe, customPath, StringComparison.OrdinalIgnoreCase));
+                    string.Equals(e.ExePath, customPath, StringComparison.OrdinalIgnoreCase));
 
                 if (existingCustom != null)
                 {
@@ -142,8 +165,8 @@ namespace Captura.ViewModels
                     
                     var newEditor = new EditorInfo
                     {
-                        NomeAmigavel = name,
-                        CaminhoExe = customPath,
+                        FriendlyName = name,
+                        ExePath = customPath,
                         IsCustom = false
                     };
                     

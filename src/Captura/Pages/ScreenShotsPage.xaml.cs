@@ -30,15 +30,15 @@ namespace Captura
             // Use reflection to access EditorInfo properties since the WPF temp project
             // doesn't have a reference to Captura.Base
             var isCustomProp = editor.GetType().GetProperty("IsCustom");
-            var caminhoExeProp = editor.GetType().GetProperty("CaminhoExe");
-            if (isCustomProp == null || caminhoExeProp == null)
+            var exePathProp = editor.GetType().GetProperty("ExePath");
+            if (isCustomProp == null || exePathProp == null)
                 return;
             var isCustom = (bool)isCustomProp.GetValue(editor);
-            var caminhoExe = caminhoExeProp.GetValue(editor) as string;
+            var exePath = exePathProp.GetValue(editor) as string;
             
             // Only show dialog for the original "Custom..." item (no path yet)
             // If it already has a path, it's a user-selected custom editor - don't open dialog
-            if (isCustom && string.IsNullOrWhiteSpace(caminhoExe))
+            if (isCustom && string.IsNullOrWhiteSpace(exePath))
             {
                 _selectionChanging = true;
                 try

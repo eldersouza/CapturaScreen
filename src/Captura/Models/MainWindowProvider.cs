@@ -35,24 +35,63 @@ namespace Captura.Models
         public void EditImage(string FileName)
         {
             var settings = ServiceProvider.Get<Settings>().ScreenShots;
-            var editorPath = settings.ExternalEditor;
+            var editorValue = settings.ExternalEditor;
 
-            if (string.IsNullOrWhiteSpace(editorPath))
+            if (string.IsNullOrWhiteSpace(editorValue))
             {
-                editorPath = "mspaint";
+                editorValue = "mspaint";
             }
 
             try
             {
-                Process.Start(editorPath, $"\"{FileName}\"");
+                // Check if it's a UWP AUMID (contains ! and typically has package family name format)
+                if (IsUwpAumid(editorValue))
+                {
+                    LaunchUwpEditor(editorValue, FileName);
+                }
+                else
+                {
+                    Process.Start(editorValue, $"\"{FileName}\"");
+                }
             }
             catch (Exception ex)
             {
                 var messageProvider = ServiceProvider.Get<IMessageProvider>();
                 var loc = ServiceProvider.Get<ILocalizationProvider>();
-                messageProvider.ShowException(ex, $"Failed to open external editor: {editorPath}");
+                messageProvider.ShowException(ex, $"Failed to open external editor: {editorValue}");
             }
-        }
+        }
+
+        static bool IsUwpAumid(string value)
+        {
+            // UWP AUMIDs typically contain ! and follow pattern: PackageFamilyName!AppId
+            return value.Contains("!") && !value.Contains("\\") && !value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static void LaunchUwpEditor(string aumid, string fileName)
+        {
+            try
+            {
+                // Use shell:AppsFolder protocol to launch UWP app with file
+                // Format: explorer.exe shell:AppsFolder\<AUMID> "filePath"
+                var arguments = $"shell:AppsFolder\\{aumid} \"{fileName}\"";
+                Process.Start("explorer.exe", arguments);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MainWindowProvider] Failed to launch UWP editor: {ex.Message}");
+                
+                // Fallback: let system handle the file association
+                try
+                {
+                    Process.Start(fileName);
+                }
+                catch
+                {
+                    // Ignore - error already handled by caller
+                }
+            }
+        }
 
         public void TrimMedia(string FileName)
         {

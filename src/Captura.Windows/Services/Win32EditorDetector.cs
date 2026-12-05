@@ -28,35 +28,57 @@ namespace Captura.Windows.Services
         {
             // Try cache first
             var cached = LoadCache();
+            var editors = new Dictionary<string, EditorInfo>(StringComparer.OrdinalIgnoreCase);
+            // Track added editors by (friendlyName, directory) to avoid duplicates per installation
+            var addedEditors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             if (cached != null && (DateTime.Now - cached.Timestamp).TotalHours < 24)
             {
-                return cached.Editors;
+                // Load cached editors with deduplication by (friendlyName, directory)
+                foreach (var editor in cached.Editors)
+                {
+                    if (string.IsNullOrWhiteSpace(editor.ExePath))
+                        continue;
+                    
+                    var directory = Path.GetDirectoryName(editor.ExePath)?.ToLowerInvariant() ?? "";
+                    var dedupKey = $"{editor.FriendlyName}|{directory}";
+                    
+                    if (!addedEditors.Contains(dedupKey))
+                    {
+                        var key = editor.ExePath.ToLowerInvariant();
+                        if (!editors.ContainsKey(key))
+                        {
+                            editors[key] = editor;
+                            addedEditors.Add(dedupKey);
+                        }
+                    }
+                }
             }
-
-            var editors = new Dictionary<string, EditorInfo>(StringComparer.OrdinalIgnoreCase);
-            var extList = extensions.ToList();
-
-            foreach (var ext in extList)
+            else
             {
-                
-                // 1. System default via AssocQueryString
-                AddSystemDefault(ext, editors);
+                // No valid cache - run full detection
+                var extList = extensions.ToList();
 
-                // 2. User's "Open With" list (MRU)
-                AddOpenWithList(ext, editors);
+                foreach (var ext in extList)
+                {
+                    // 1. System default via AssocQueryString
+                    AddSystemDefault(ext, editors, addedEditors);
+
+                    // 2. User's "Open With" list (MRU)
+                    AddOpenWithList(ext, editors, addedEditors);
+                }
             }
 
-            var result = editors.Values.OrderBy(e => e.NomeAmigavel).ToList();
+            // Fallback: ALWAYS check common editor locations to supplement (even from cache)
+            AddFallbackEditors(editors, addedEditors);
 
-            // Fallback: always check common editor locations to supplement detected editors
-            AddFallbackEditors(editors);
-            result = editors.Values.OrderBy(e => e.NomeAmigavel).ToList();
+            var result = editors.Values.OrderBy(e => e.FriendlyName).ToList();
 
             SaveCache(result);
             return result;
         }
 
-        void AddSystemDefault(string extension, Dictionary<string, EditorInfo> editors)
+        void AddSystemDefault(string extension, Dictionary<string, EditorInfo> editors, HashSet<string> addedEditors)
         {
             try
             {
@@ -79,14 +101,18 @@ namespace Captura.Windows.Services
                     return;
 
                 var key = exePath.ToLowerInvariant();
-                if (!editors.ContainsKey(key))
+                var directory = Path.GetDirectoryName(exePath)?.ToLowerInvariant() ?? "";
+                var dedupKey = $"{friendlyName}|{directory}";
+                
+                if (!editors.ContainsKey(key) && !addedEditors.Contains(dedupKey))
                 {
                     editors[key] = new EditorInfo
                     {
-                        NomeAmigavel = friendlyName,
-                        CaminhoExe = exePath,
+                        FriendlyName = friendlyName,
+                        ExePath = exePath,
                         IsCustom = false
                     };
+                    addedEditors.Add(dedupKey);
                 }
             }
             catch (Exception ex)
@@ -95,7 +121,7 @@ namespace Captura.Windows.Services
             }
         }
 
-        void AddOpenWithList(string extension, Dictionary<string, EditorInfo> editors)
+        void AddOpenWithList(string extension, Dictionary<string, EditorInfo> editors, HashSet<string> addedEditors)
         {
             try
             {
@@ -131,15 +157,18 @@ namespace Captura.Windows.Services
 
                     var friendlyName = GetFriendlyNameFromExe(appName, exePath);
                     var keyLower = exePath.ToLowerInvariant();
+                    var directory = Path.GetDirectoryName(exePath)?.ToLowerInvariant() ?? "";
+                    var dedupKey = $"{friendlyName}|{directory}";
 
-                    if (!editors.ContainsKey(keyLower))
+                    if (!editors.ContainsKey(keyLower) && !addedEditors.Contains(dedupKey))
                     {
                         editors[keyLower] = new EditorInfo
                         {
-                            NomeAmigavel = friendlyName,
-                            CaminhoExe = exePath,
+                            FriendlyName = friendlyName,
+                            ExePath = exePath,
                             IsCustom = false
                         };
+                        addedEditors.Add(dedupKey);
 
                     }
                 }
@@ -266,93 +295,187 @@ namespace Captura.Windows.Services
             return path.Trim();
         }
 
-        void AddFallbackEditors(Dictionary<string, EditorInfo> editors)
+        void AddFallbackEditors(Dictionary<string, EditorInfo> editors, HashSet<string> addedEditors)
         {
-
-            var commonEditors = new (string Name, string Path)[]
+            // Known editor executable names to search in PATH and common locations
+            // Order matters: prefer "main" exe (no version suffix) first
+            var editorExeNames = new (string FriendlyName, string[] ExeNames)[]
             {
-                ("Paint", @"C:\Windows\System32\mspaint.exe"),
-                ("Paint.NET", @"C:\Program Files\Paint.NET\PaintDotNet.exe"),
-                ("Paint.NET (x86)", @"C:\Program Files (x86)\Paint.NET\PaintDotNet.exe"),
-                ("GIMP", @"C:\Program Files\GIMP 2\bin\gimp-2.10.exe"),
-                ("GIMP (old)", @"C:\Program Files\GIMP 2\bin\gimp-2.8.exe"),
-                ("Adobe Photoshop", @"C:\Program Files\Adobe\Adobe Photoshop 2024\Photoshop.exe"),
-                ("Adobe Photoshop (2023)", @"C:\Program Files\Adobe\Adobe Photoshop 2023\Photoshop.exe"),
-                ("Adobe Photoshop (2022)", @"C:\Program Files\Adobe\Adobe Photoshop 2022\Photoshop.exe"),
-                ("IrfanView", @"C:\Program Files\IrfanView\i_view64.exe"),
-                ("IrfanView (x86)", @"C:\Program Files (x86)\IrfanView\i_view32.exe"),
-                ("XnView", @"C:\Program Files\XnView\xnview.exe"),
-                ("XnView MP", @"C:\Program Files\XnViewMP\xnviewmp.exe"),
-                ("PhotoScape", @"C:\Program Files\PhotoScape\PhotoScape.exe"),
-                ("PhotoScape (x86)", @"C:\Program Files (x86)\PhotoScape\PhotoScape.exe"),
-                ("FastStone Image Viewer", @"C:\Program Files\FastStone Image Viewer\FSViewer.exe"),
-                ("FastStone Image Viewer (x86)", @"C:\Program Files (x86)\FastStone Image Viewer\FSViewer.exe"),
-                ("Windows Photos (UWP)", @"C:\Program Files\WindowsApps"), // UWP - path only, will be searched
+                ("Paint", new[] { "mspaint.exe" }),
+                ("Paint.NET", new[] { "PaintDotNet.exe" }),
+                // GIMP: prefer gimp.exe (main), then versioned ones
+                ("GIMP", new[] { "gimp.exe", "gimp-3.exe", "gimp-3.2.exe", "gimp-2.10.exe", "gimp-2.8.exe" }),
+                ("Adobe Photoshop", new[] { "Photoshop.exe" }),
+                ("IrfanView", new[] { "i_view64.exe", "i_view32.exe" }),
+                ("XnView", new[] { "xnview.exe" }),
+                ("XnView MP", new[] { "xnviewmp.exe" }),
+                ("PhotoScape", new[] { "PhotoScape.exe" }),
+                ("FastStone Image Viewer", new[] { "FSViewer.exe" }),
+                ("ImageGlass", new[] { "ImageGlass.exe" }),
             };
 
-            foreach (var (name, path) in commonEditors)
+            // Search paths: PATH env + common program folders + WindowsApps
+            var searchPaths = new List<string>();
+
+            // PATH environment variable
+            var pathEnv = Environment.GetEnvironmentVariable("PATH");
+            if (!string.IsNullOrEmpty(pathEnv))
             {
-                try
-                {
-                    string actualPath = path;
+                searchPaths.AddRange(pathEnv.Split(';').Where(p => !string.IsNullOrWhiteSpace(p)));
+            }
 
-                    // If path is a directory (UWP apps), search for executable inside
-                    if (Directory.Exists(path) && !File.Exists(path))
+            // Common program locations
+            searchPaths.AddRange(new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"),
+                // WindowsApps execution aliases (modern mspaint, etc.)
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps"),
+                // GIMP 3 common location
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\GIMP 3\bin"),
+            });
+
+            // Also check specific known locations for each editor
+            var specificPaths = new (string FriendlyName, string[] Paths)[]
+            {
+                ("Paint", new[] 
+                { 
+                    @"C:\Windows\System32\mspaint.exe",
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\mspaint.exe")
+                }),
+                ("Paint.NET", new[] 
+                { 
+                    @"C:\Program Files\Paint.NET\PaintDotNet.exe",
+                    @"C:\Program Files (x86)\Paint.NET\PaintDotNet.exe"
+                }),
+                ("GIMP", new[] 
+                { 
+                    // GIMP 3 (modern, per-user install) - prefer main exe first
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\GIMP 3\bin\gimp.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\GIMP 3\bin\gimp-3.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\GIMP 3\bin\gimp-3.2.exe"),
+                    // GIMP 2 (traditional)
+                    @"C:\Program Files\GIMP 2\bin\gimp-2.10.exe",
+                    @"C:\Program Files\GIMP 2\bin\gimp-2.8.exe",
+                    @"C:\Program Files (x86)\GIMP 2\bin\gimp-2.10.exe",
+                    @"C:\Program Files (x86)\GIMP 2\bin\gimp-2.8.exe",
+                }),
+                ("Adobe Photoshop", new[] 
+                { 
+                    @"C:\Program Files\Adobe\Adobe Photoshop 2024\Photoshop.exe",
+                    @"C:\Program Files\Adobe\Adobe Photoshop 2023\Photoshop.exe",
+                    @"C:\Program Files\Adobe\Adobe Photoshop 2022\Photoshop.exe"
+                }),
+                ("IrfanView", new[] 
+                { 
+                    @"C:\Program Files\IrfanView\i_view64.exe",
+                    @"C:\Program Files (x86)\IrfanView\i_view32.exe"
+                }),
+                ("XnView", new[] { @"C:\Program Files\XnView\xnview.exe" }),
+                ("XnView MP", new[] { @"C:\Program Files\XnViewMP\xnviewmp.exe" }),
+                ("PhotoScape", new[] 
+                { 
+                    @"C:\Program Files\PhotoScape\PhotoScape.exe",
+                    @"C:\Program Files (x86)\PhotoScape\PhotoScape.exe"
+                }),
+                ("FastStone Image Viewer", new[] 
+                { 
+                    @"C:\Program Files\FastStone Image Viewer\FSViewer.exe",
+                    @"C:\Program Files (x86)\FastStone Image Viewer\FSViewer.exe"
+                }),
+                ("ImageGlass", new[] 
+                { 
+                    @"C:\Program Files\ImageGlass\ImageGlass.exe",
+                    @"C:\Program Files (x86)\ImageGlass\ImageGlass.exe"
+                }),
+            };
+
+            var allCheckedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // Check specific paths first (these have preferred friendly names)
+            foreach (var (friendlyName, paths) in specificPaths)
+            {
+                foreach (var path in paths)
+                {
+                    if (string.IsNullOrWhiteSpace(path) || allCheckedPaths.Contains(path))
+                        continue;
+                    allCheckedPaths.Add(path);
+
+                    try
                     {
-                        // Search for common executable names in UWP app directories
-                        var exeNames = new[] { "Photos.exe" };
-                        foreach (var exeName in exeNames)
+                        if (File.Exists(path))
                         {
-                            try
+                            var key = path.ToLowerInvariant();
+                            var directory = Path.GetDirectoryName(path)?.ToLowerInvariant() ?? "";
+                            var dedupKey = $"{friendlyName}|{directory}";
+                            
+                            if (!editors.ContainsKey(key) && !addedEditors.Contains(dedupKey))
                             {
-                                var matches = Directory.GetFiles(path, exeName, SearchOption.AllDirectories);
-                                if (matches.Length > 0)
+                                editors[key] = new EditorInfo
                                 {
-                                    actualPath = matches[0];
-                                    break;
-                                }
+                                    FriendlyName = friendlyName,
+                                    ExePath = path,
+                                    IsCustom = false
+                                };
+                                addedEditors.Add(dedupKey);
                             }
-                            catch { }
-                        }
-
-                        // If not found, try any .exe
-                        if (Directory.Exists(actualPath) && !File.Exists(actualPath))
-                        {
-                            try
-                            {
-                                var matches = Directory.GetFiles(path, "*.exe", SearchOption.AllDirectories);
-                                if (matches.Length > 0)
-                                    actualPath = matches[0];
-                            }
-                            catch { }
-                        }
-                        
-                        // If still a directory, skip
-                        if (Directory.Exists(actualPath) && !File.Exists(actualPath))
-                        {
-
-                            continue;
                         }
                     }
-
-                    if (File.Exists(actualPath))
-                    {
-                        var key = actualPath.ToLowerInvariant();
-                        if (!editors.ContainsKey(key))
-                        {
-                            editors[key] = new EditorInfo
-                            {
-                                NomeAmigavel = name,
-                                CaminhoExe = actualPath,
-                                IsCustom = false
-                            };
-
-                        }
-                    }
+                    catch { }
                 }
-                catch (Exception ex)
-                {
+            }
 
+            // Then search for exe names in PATH and common folders
+            foreach (var (friendlyName, exeNames) in editorExeNames)
+            {
+                foreach (var exeName in exeNames)
+                {
+                    foreach (var basePath in searchPaths)
+                    {
+                        try
+                        {
+                            if (string.IsNullOrWhiteSpace(basePath) || !Directory.Exists(basePath))
+                                continue;
+
+                            var fullPath = Path.Combine(basePath, exeName);
+                            if (allCheckedPaths.Contains(fullPath))
+                                continue;
+                            allCheckedPaths.Add(fullPath);
+
+                            if (File.Exists(fullPath))
+                            {
+                                var key = fullPath.ToLowerInvariant();
+                                var directory = Path.GetDirectoryName(fullPath)?.ToLowerInvariant() ?? "";
+                                var dedupKey = $"{friendlyName}|{directory}";
+                                
+                                if (!editors.ContainsKey(key) && !addedEditors.Contains(dedupKey))
+                                {
+                                    // Get friendly name from version info, fallback to provided name
+                                    var displayName = GetFriendlyNameFromExe(exeName, fullPath);
+                                    // If version info gives generic name, prefer our known friendly name
+                                    if (string.IsNullOrWhiteSpace(displayName) || 
+                                        displayName.Equals(exeName, StringComparison.OrdinalIgnoreCase) ||
+                                        displayName.Equals(Path.GetFileNameWithoutExtension(exeName), StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        displayName = friendlyName;
+                                    }
+                                    
+                                    editors[key] = new EditorInfo
+                                    {
+                                        FriendlyName = displayName,
+                                        ExePath = fullPath,
+                                        IsCustom = false
+                                    };
+                                    addedEditors.Add(dedupKey);
+                                }
+                                break; // Found this exe in this basePath, no need to search other paths for this exeName
+                            }
+                        }
+                        catch { }
+                    }
                 }
             }
         }
@@ -405,7 +528,7 @@ namespace Captura.Windows.Services
                 var editors = cached?.Editors ?? new List<EditorInfo>();
                 
                 // Check if already exists
-                if (!editors.Any(e => string.Equals(e.CaminhoExe, editor.CaminhoExe, StringComparison.OrdinalIgnoreCase)))
+                if (!editors.Any(e => string.Equals(e.ExePath, editor.ExePath, StringComparison.OrdinalIgnoreCase)))
                 {
                     editors.Add(editor);
                     SaveCache(editors);
@@ -415,6 +538,46 @@ namespace Captura.Windows.Services
             {
                 // Ignore errors
             }
+        }
+
+        public async Task<IReadOnlyList<EditorInfo>> LoadFromCacheAsync()
+        {
+            try
+            {
+                var cached = LoadCache();
+                if (cached != null && (DateTime.Now - cached.Timestamp).TotalHours < 24)
+                {
+                    // Return cached editors with deduplication by (friendlyName, directory)
+                    var editors = new Dictionary<string, EditorInfo>(StringComparer.OrdinalIgnoreCase);
+                    var addedEditors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var editor in cached.Editors)
+                    {
+                        if (string.IsNullOrWhiteSpace(editor.ExePath))
+                            continue;
+
+                        var directory = Path.GetDirectoryName(editor.ExePath)?.ToLowerInvariant() ?? "";
+                        var dedupKey = $"{editor.FriendlyName}|{directory}";
+
+                        if (!addedEditors.Contains(dedupKey))
+                        {
+                            var key = editor.ExePath.ToLowerInvariant();
+                            if (!editors.ContainsKey(key))
+                            {
+                                editors[key] = editor;
+                                addedEditors.Add(dedupKey);
+                            }
+                        }
+                    }
+
+                    return editors.Values.OrderBy(e => e.FriendlyName).ToList();
+                }
+            }
+            catch
+            {
+                // Ignore errors
+            }
+            return new List<EditorInfo>();
         }
 
         public async Task ClearCacheAsync()

@@ -45,7 +45,7 @@
                               VerticalAlignment="Center"
                               ItemsSource="{Binding AvailableEditors}"
                               SelectedItem="{Binding SelectedEditor, Mode=TwoWay}"
-                              DisplayMemberPath="NomeAmigavel"
+                              DisplayMemberPath="FriendlyName"
                               Margin="5"
                               MinWidth="200"
                               SelectionChanged="EditorComboBox_SelectionChanged"/>
