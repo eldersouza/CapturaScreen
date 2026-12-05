@@ -1,7 +1,8 @@
 ﻿<Page x:Class="Captura.ScreenShotsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Title="{Binding ScreenShot, Source={StaticResource Loc}, Mode=OneWay}">
+      Title="{Binding ScreenShot, Source={StaticResource Loc}, Mode=OneWay}"
+      Loaded="Page_Loaded">
     <Grid DataContext="{Binding ScreenShotViewModel, Source={StaticResource ServiceLocator}}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
@@ -28,7 +29,8 @@
 
                 <ComboBox VerticalAlignment="Center"
                           ItemsSource="{Binding ScreenShotImageFormats}"
-                          SelectedItem="{Binding Settings.ScreenShots.ImageFormat, Mode=TwoWay}"/>
+                          SelectedValue="{Binding Settings.ScreenShots.ImageFormat, Mode=TwoWay}"
+                          SelectionChanged="ImageFormatComboBox_SelectionChanged"/>
             </DockPanel>
 
             <!-- Separator -->
@@ -48,18 +50,18 @@
                                   Margin="5"
                                   MinWidth="200"
                                   SelectionChanged="EditorComboBox_SelectionChanged">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Image Source="{Binding Icon}" 
-                                               Width="16" Height="16" 
-                                               Margin="0,0,8,0"
-                                               Visibility="{Binding Icon, Converter={StaticResource NullToVisibilityConverter}}"/>
-                                        <TextBlock Text="{Binding FriendlyName}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{Binding Icon}" 
+                                           Width="16" Height="16" 
+                                           Margin="0,0,8,0"
+                                           Visibility="{Binding Icon, Converter={StaticResource NullToVisibilityConverter}}"/>
+                                    <TextBlock Text="{Binding FriendlyName}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                 </DockPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
@@ -71,7 +73,7 @@
                             Command="{Binding ResetCommand}"
                             Padding="10,2"/>
                 </StackPanel>
-            </StackPanel>
+            </StackPanel>
         </StackPanel>
         <GridSplitter Grid.Column="1"
                       Width="1"
