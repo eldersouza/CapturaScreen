@@ -1,5 +1,6 @@
 ﻿MIT License
 
+Copyright (c) 2020 Mathew Sachin
 Copyright (c) 2026 Elder Souza
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

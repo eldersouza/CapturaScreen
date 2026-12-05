@@ -54,3 +54,7 @@ Portable and Setup builds for the latest release can be downloaded from [here][l
 [MIT License](LICENSE.md)
 
 Check [here](licenses/) for licenses of dependencies.
+
+## Credits
+
+This project is a continuation and adaptation of **Captura** by **Mathew Sachin** ([github.com/MathewSachin/Captura](https://github.com/MathewSachin/Captura)), which is no longer actively maintained. Original copyright and license notices remain intact.
