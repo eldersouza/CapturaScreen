@@ -46,7 +46,30 @@ namespace Captura
                     yield return ".bmp";
                     yield return ".dib";
                     break;
+                case ImageFormats.Webp:
+                    yield return ".webp";
+                    break;
+                case ImageFormats.Avif:
+                    yield return ".avif";
+                    yield return ".av1";
+                    break;
             }
+        }
+
+        /// <summary>
+        /// Returns all supported image extensions (used for editor detection).
+        /// </summary>
+        public static IEnumerable<string> GetAllImageExtensions()
+        {
+            yield return ".jpg";
+            yield return ".jpeg";
+            yield return ".png";
+            yield return ".gif";
+            yield return ".bmp";
+            yield return ".dib";
+            yield return ".webp";
+            yield return ".avif";
+            yield return ".av1";
         }
     }
 }

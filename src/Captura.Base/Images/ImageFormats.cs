@@ -5,6 +5,8 @@
         Jpg,
         Png,
         Gif,
-        Bmp
+        Bmp,
+        Webp,
+        Avif
     }
 }

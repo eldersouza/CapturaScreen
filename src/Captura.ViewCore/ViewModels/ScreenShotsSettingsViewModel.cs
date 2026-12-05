@@ -17,6 +17,7 @@ namespace Captura.ViewModels
     {
         readonly IImageEditorDetector _editorDetector;
         readonly IIconExtractor _iconExtractor;
+        readonly IMruOrderProvider _mruOrderProvider;
         readonly Settings _settings;
         readonly ILocalizationProvider _loc;
 
@@ -46,12 +47,14 @@ namespace Captura.ViewModels
         public ScreenShotsSettingsViewModel(ILocalizationProvider Loc,
             Settings Settings,
             IImageEditorDetector EditorDetector,
-            IIconExtractor IconExtractor) : base(Settings, Loc)
+            IIconExtractor IconExtractor,
+            IMruOrderProvider MruOrderProvider) : base(Settings, Loc)
         {
             _loc = Loc;
             _settings = Settings;
             _editorDetector = EditorDetector;
             _iconExtractor = IconExtractor;
+            _mruOrderProvider = MruOrderProvider;
 
             RefreshCommand = new ReactiveCommand()
                 .WithSubscribe(async () => await LoadEditorsAsync(forceRefresh: true));
@@ -74,6 +77,9 @@ namespace Captura.ViewModels
             {
                 List<EditorInfo> editors;
 
+                // Get all image extensions once
+                var allExtensions = ScreenShotSettings.GetAllImageExtensions().ToList();
+
                 if (cacheOnly)
                 {
                     // Only load from cache
@@ -82,16 +88,20 @@ namespace Captura.ViewModels
                     // If cache is empty, run detection (same as Refresh button)
                     if (!editors.Any())
                     {
-                        var extensions = _settings.ScreenShots.GetImageExtensions().ToList();
-                        editors = (await _editorDetector.DetectAsync(extensions)).ToList();
+                        editors = (await _editorDetector.DetectAsync(allExtensions)).ToList();
                     }
                 }
                 else
                 {
                     // Normal mode: run detection (cache used if valid)
-                    var extensions = _settings.ScreenShots.GetImageExtensions().ToList();
-                    editors = (await _editorDetector.DetectAsync(extensions)).ToList();
+                    editors = (await _editorDetector.DetectAsync(allExtensions)).ToList();
                 }
+
+                // Get MRU order for sorting
+                var mruOrder = await _mruOrderProvider.GetMruOrderAsync(allExtensions);
+
+                // Sort editors by MRU order, then alphabetically for the rest
+                editors = SortByMru(editors, mruOrder);
 
                 AvailableEditors.Clear();
                 foreach (var editor in editors)
@@ -145,6 +155,47 @@ namespace Captura.ViewModels
             {
                 // Ignore errors, keep existing editors
             }
+        }
+
+        static List<EditorInfo> SortByMru(List<EditorInfo> editors, List<string> mruOrder)
+        {
+            // Create a lookup of exe paths from MRU
+            var mruPaths = new HashSet<string>(mruOrder, StringComparer.OrdinalIgnoreCase);
+            
+            // Separate detected apps from those in MRU
+            var sorted = new List<EditorInfo>();
+            var remaining = new List<EditorInfo>();
+
+            // First, add apps in MRU order
+            foreach (var mruPath in mruOrder)
+            {
+                var editor = editors.FirstOrDefault(e => 
+                    !e.IsUwp && !e.IsCustom && 
+                    e.ExePath.Equals(mruPath, StringComparison.OrdinalIgnoreCase));
+                if (editor != null)
+                {
+                    sorted.Add(editor);
+                }
+            }
+
+            // Then, add UWP apps and any editors not in MRU
+            foreach (var editor in editors)
+            {
+                if (editor.IsUwp || !mruPaths.Contains(editor.ExePath))
+                {
+                    // Check if already added
+                    if (!sorted.Any(e => e.ExePath == editor.ExePath))
+                    {
+                        remaining.Add(editor);
+                    }
+                }
+            }
+
+            // Sort remaining alphabetically by friendly name
+            remaining.Sort((a, b) => string.Compare(a.FriendlyName, b.FriendlyName, StringComparison.OrdinalIgnoreCase));
+
+            sorted.AddRange(remaining);
+            return sorted;
         }
 
         public void OnCustomSelected(string customPath)
