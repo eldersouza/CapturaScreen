@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Captura.Loc;
 using Captura.Models;
+using Captura.Windows.Services;
 using Reactive.Bindings;
 
 namespace Captura.ViewModels
@@ -15,6 +16,7 @@ namespace Captura.ViewModels
     public class ScreenShotsSettingsViewModel : ViewModelBase
     {
         readonly IImageEditorDetector _editorDetector;
+        readonly IIconExtractor _iconExtractor;
         readonly Settings _settings;
         readonly ILocalizationProvider _loc;
 
@@ -43,11 +45,13 @@ namespace Captura.ViewModels
 
         public ScreenShotsSettingsViewModel(ILocalizationProvider Loc,
             Settings Settings,
-            IImageEditorDetector EditorDetector) : base(Settings, Loc)
+            IImageEditorDetector EditorDetector,
+            IIconExtractor IconExtractor) : base(Settings, Loc)
         {
             _loc = Loc;
             _settings = Settings;
             _editorDetector = EditorDetector;
+            _iconExtractor = IconExtractor;
 
             RefreshCommand = new ReactiveCommand()
                 .WithSubscribe(async () => await LoadEditorsAsync(forceRefresh: true));
@@ -92,10 +96,13 @@ namespace Captura.ViewModels
                 AvailableEditors.Clear();
                 foreach (var editor in editors)
                 {
+                    // Extract icon for the editor
+                    var icon = await _iconExtractor.ExtractIconAsync(editor, 16);
+                    editor.Icon = icon;
                     AvailableEditors.Add(editor);
                 }
 
-                // Add "Custom..." option at the end
+                // Add "Custom..." option at the end (with default icon)
                 AvailableEditors.Add(new EditorInfo
                 {
                     FriendlyName = "Custom...",
@@ -163,11 +170,15 @@ namespace Captura.ViewModels
                     var customItem = AvailableEditors.FirstOrDefault(e => e.IsCustom);
                     var insertIndex = customItem != null ? AvailableEditors.IndexOf(customItem) : AvailableEditors.Count;
                     
+                    // Extract icon for the new editor
+                    var icon = _iconExtractor.ExtractIcon(customPath, 16);
+                    
                     var newEditor = new EditorInfo
                     {
                         FriendlyName = name,
                         ExePath = customPath,
-                        IsCustom = false
+                        IsCustom = false,
+                        Icon = icon
                     };
                     
                     AvailableEditors.Insert(insertIndex, newEditor);

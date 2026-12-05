@@ -5,6 +5,7 @@
     <captura:StateToTaskbarOverlayConverter x:Key="StateToTaskbarOverlayConverter"/>
     <captura:NotRecordingConverter x:Key="NotRecordingConverter"/>
     <captura:NotNullConverter x:Key="NotNullConverter"/>
+    <captura:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
     <captura:NegatingConverter x:Key="NegatingConverter"/>
     <captura:StateToTrayIconSourceConverter x:Key="StateToTrayIconSourceConverter"/>
     <captura:DrawingToWpfColorConverter x:Key="WpfColorConverter"/>

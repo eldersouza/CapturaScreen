@@ -26,6 +26,7 @@ namespace Captura.Windows
             Binder.Bind<IImagingSystem, DrawingImagingSystem>();
             Binder.Bind<IWebCamProvider, WebcamProvider>();
             Binder.Bind<IImageEditorDetector>(() => new UnifiedEditorDetector(), true);
+            Binder.Bind<IIconExtractor, Win32IconExtractor>();
 
             foreach (var audioItem in MfAudioItem.Items)
             {

@@ -524,6 +524,9 @@ namespace Captura.Windows.Services
         {
             try
             {
+                // Clear the Icon before saving to cache (BitmapImage is not JSON serializable)
+                editor.Icon = null;
+                
                 var cached = LoadCache();
                 var editors = cached?.Editors ?? new List<EditorInfo>();
                 

@@ -42,13 +42,24 @@
                            Margin="0,0,5,0"/>
 
                     <ComboBox x:Name="EditorComboBox"
-                              VerticalAlignment="Center"
-                              ItemsSource="{Binding AvailableEditors}"
-                              SelectedItem="{Binding SelectedEditor, Mode=TwoWay}"
-                              DisplayMemberPath="FriendlyName"
-                              Margin="5"
-                              MinWidth="200"
-                              SelectionChanged="EditorComboBox_SelectionChanged"/>
+                                  VerticalAlignment="Center"
+                                  ItemsSource="{Binding AvailableEditors}"
+                                  SelectedItem="{Binding SelectedEditor, Mode=TwoWay}"
+                                  Margin="5"
+                                  MinWidth="200"
+                                  SelectionChanged="EditorComboBox_SelectionChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Icon}" 
+                                               Width="16" Height="16" 
+                                               Margin="0,0,8,0"
+                                               Visibility="{Binding Icon, Converter={StaticResource NullToVisibilityConverter}}"/>
+                                        <TextBlock Text="{Binding FriendlyName}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                 </DockPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
