@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Input;
 using Captura.Loc;
 using Captura.Models;
@@ -65,6 +66,11 @@ namespace Captura.ViewModels
                     await ScreenShotModel.SaveScreenShot(bmp);
                 });
 
+            // Observe image format changes and show hint for WebP/AVIF
+            this.ObserveProperty(S => S.Settings.ScreenShots.ImageFormat)
+                .Where(f => f == ImageFormats.Webp || f == ImageFormats.Avif)
+                .Subscribe(_ => ShowFormatHint());
+
             async Task ScreenShotWindow(IWindow Window)
             {
                 var img = ScreenShotModel.ScreenShotWindow(Window);
@@ -106,6 +112,15 @@ namespace Captura.ViewModels
 
                     await ScreenShotModel.ScreenshotScreen();
                 });
+        }
+
+        void ShowFormatHint()
+        {
+            MessageBox.Show(
+                "Some image editing programs may not correctly recognize this format",
+                "Format Hint",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
 
         public ICommand ScreenShotCommand { get; }
