@@ -29,28 +29,19 @@ namespace Captura.Windows.Services
             // Try cache first
             var cached = LoadCache();
             var editors = new Dictionary<string, EditorInfo>(StringComparer.OrdinalIgnoreCase);
-            // Track added editors by (friendlyName, directory) to avoid duplicates per installation
-            var addedEditors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (cached != null && (DateTime.Now - cached.Timestamp).TotalHours < 24)
             {
-                // Load cached editors with deduplication by (friendlyName, directory)
+                // Load cached editors
                 foreach (var editor in cached.Editors)
                 {
                     if (string.IsNullOrWhiteSpace(editor.ExePath))
                         continue;
                     
-                    var directory = Path.GetDirectoryName(editor.ExePath)?.ToLowerInvariant() ?? "";
-                    var dedupKey = $"{editor.FriendlyName}|{directory}";
-                    
-                    if (!addedEditors.Contains(dedupKey))
+                    var key = editor.ExePath.ToLowerInvariant();
+                    if (!editors.ContainsKey(key))
                     {
-                        var key = editor.ExePath.ToLowerInvariant();
-                        if (!editors.ContainsKey(key))
-                        {
-                            editors[key] = editor;
-                            addedEditors.Add(dedupKey);
-                        }
+                        editors[key] = editor;
                     }
                 }
             }
@@ -62,23 +53,33 @@ namespace Captura.Windows.Services
                 foreach (var ext in extList)
                 {
                     // 1. System default via AssocQueryString
-                    AddSystemDefault(ext, editors, addedEditors);
+                    AddSystemDefault(ext, editors);
 
                     // 2. User's "Open With" list (MRU)
-                    AddOpenWithList(ext, editors, addedEditors);
+                    AddOpenWithList(ext, editors);
                 }
             }
 
             // Fallback: ALWAYS check common editor locations to supplement (even from cache)
-            AddFallbackEditors(editors, addedEditors);
+            // AddCustomPathEditors allows multiple executables from same directory
+            AddFallbackEditors(editors);
 
-            var result = editors.Values.OrderBy(e => e.FriendlyName).ToList();
+            // Deduplicate: prefer non-versioned executables in the same directory
+            var deduped = DeduplicateEditors(editors);
+
+            var result = deduped.Values.ToList();
+            
+            // Update FriendlyNames for known editors in case cache has different names
+            // e.g., "GNU Image Manipulation Program" -> "GIMP"
+            UpdateFriendlyNamesForKnownEditors(result);
+
+            result = result.OrderBy(e => e.FriendlyName).ToList();
 
             SaveCache(result);
             return result;
         }
 
-        void AddSystemDefault(string extension, Dictionary<string, EditorInfo> editors, HashSet<string> addedEditors)
+        void AddSystemDefault(string extension, Dictionary<string, EditorInfo> editors)
         {
             try
             {
@@ -101,10 +102,8 @@ namespace Captura.Windows.Services
                     return;
 
                 var key = exePath.ToLowerInvariant();
-                var directory = Path.GetDirectoryName(exePath)?.ToLowerInvariant() ?? "";
-                var dedupKey = $"{friendlyName}|{directory}";
                 
-                if (!editors.ContainsKey(key) && !addedEditors.Contains(dedupKey))
+                if (!editors.ContainsKey(key))
                 {
                     editors[key] = new EditorInfo
                     {
@@ -112,16 +111,15 @@ namespace Captura.Windows.Services
                         ExePath = exePath,
                         IsCustom = false
                     };
-                    addedEditors.Add(dedupKey);
                 }
             }
-            catch (Exception ex)
+            catch
             {
 
             }
         }
 
-        void AddOpenWithList(string extension, Dictionary<string, EditorInfo> editors, HashSet<string> addedEditors)
+        void AddOpenWithList(string extension, Dictionary<string, EditorInfo> editors)
         {
             try
             {
@@ -144,7 +142,6 @@ namespace Captura.Windows.Services
                         continue;
 
                     var appName = key.GetValue(valueName) as string;
-
                     if (string.IsNullOrWhiteSpace(appName))
                         continue;
 
@@ -157,10 +154,8 @@ namespace Captura.Windows.Services
 
                     var friendlyName = GetFriendlyNameFromExe(appName, exePath);
                     var keyLower = exePath.ToLowerInvariant();
-                    var directory = Path.GetDirectoryName(exePath)?.ToLowerInvariant() ?? "";
-                    var dedupKey = $"{friendlyName}|{directory}";
 
-                    if (!editors.ContainsKey(keyLower) && !addedEditors.Contains(dedupKey))
+                    if (!editors.ContainsKey(keyLower))
                     {
                         editors[keyLower] = new EditorInfo
                         {
@@ -168,12 +163,10 @@ namespace Captura.Windows.Services
                             ExePath = exePath,
                             IsCustom = false
                         };
-                        addedEditors.Add(dedupKey);
-
                     }
                 }
             }
-            catch (Exception ex)
+            catch
             {
 
             }
@@ -245,7 +238,7 @@ namespace Captura.Windows.Services
                 // This is a fallback - we could also look up the ProgID from the UserChoice key
                 return null;
             }
-            catch (Exception ex)
+            catch
             {
                 return null;
             }
@@ -295,7 +288,59 @@ namespace Captura.Windows.Services
             return path.Trim();
         }
 
-        void AddFallbackEditors(Dictionary<string, EditorInfo> editors, HashSet<string> addedEditors)
+        Dictionary<string, EditorInfo> DeduplicateEditors(Dictionary<string, EditorInfo> editors)
+        {
+            var result = new Dictionary<string, EditorInfo>(StringComparer.OrdinalIgnoreCase);
+            
+            // Group by directory
+            var byDirectory = editors.Values
+                .Where(e => e != null)
+                .GroupBy(e => Path.GetDirectoryName(e.ExePath)?.ToLowerInvariant() ?? "")
+                .ToList();
+            
+            foreach (var group in byDirectory)
+            {
+                EditorInfo selected = null;
+                
+                foreach (var editor in group)
+                {
+                    if (selected == null)
+                    {
+                        selected = editor;
+                    }
+                    else
+                    {
+                        // Compare executable names: prefer non-versioned over versioned
+                        var selectedName = Path.GetFileNameWithoutExtension(selected.ExePath).ToLowerInvariant();
+                        var editorName = Path.GetFileNameWithoutExtension(editor.ExePath).ToLowerInvariant();
+                        
+                        var selectedIsVersion = IsVersionExecutable(selectedName);
+                        var editorIsVersion = IsVersionExecutable(editorName);
+                        
+                        // Prefer non-versioned executable
+                        if (!selectedIsVersion && editorIsVersion)
+                        {
+                            // Keep existing (non-versioned is always preferred)
+                        }
+                        else if (!editorIsVersion && selectedIsVersion)
+                        {
+                            // Replace with non-versioned
+                            selected = editor;
+                        }
+                        // else: both versioned or both non-versioned - keep first one
+                    }
+                }
+                
+                if (selected != null)
+                {
+                    result[selected.ExePath.ToLowerInvariant()] = selected;
+                }
+            }
+            
+            return result;
+        }
+
+        void AddFallbackEditors(Dictionary<string, EditorInfo> editors)
         {
             // Known editor executable names to search in PATH and common locations
             // Order matters: prefer "main" exe (no version suffix) first
@@ -409,10 +454,8 @@ namespace Captura.Windows.Services
                         if (File.Exists(path))
                         {
                             var key = path.ToLowerInvariant();
-                            var directory = Path.GetDirectoryName(path)?.ToLowerInvariant() ?? "";
-                            var dedupKey = $"{friendlyName}|{directory}";
                             
-                            if (!editors.ContainsKey(key) && !addedEditors.Contains(dedupKey))
+                            if (!editors.ContainsKey(key))
                             {
                                 editors[key] = new EditorInfo
                                 {
@@ -420,7 +463,6 @@ namespace Captura.Windows.Services
                                     ExePath = path,
                                     IsCustom = false
                                 };
-                                addedEditors.Add(dedupKey);
                             }
                         }
                     }
@@ -448,28 +490,17 @@ namespace Captura.Windows.Services
                             if (File.Exists(fullPath))
                             {
                                 var key = fullPath.ToLowerInvariant();
-                                var directory = Path.GetDirectoryName(fullPath)?.ToLowerInvariant() ?? "";
-                                var dedupKey = $"{friendlyName}|{directory}";
-                                
-                                if (!editors.ContainsKey(key) && !addedEditors.Contains(dedupKey))
+
+                                if (!editors.ContainsKey(key))
                                 {
-                                    // Get friendly name from version info, fallback to provided name
-                                    var displayName = GetFriendlyNameFromExe(exeName, fullPath);
-                                    // If version info gives generic name, prefer our known friendly name
-                                    if (string.IsNullOrWhiteSpace(displayName) || 
-                                        displayName.Equals(exeName, StringComparison.OrdinalIgnoreCase) ||
-                                        displayName.Equals(Path.GetFileNameWithoutExtension(exeName), StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        displayName = friendlyName;
-                                    }
-                                    
+                                    // Always use the known friendly name for specific paths (e.g., "GIMP" not "GNU Image Manipulation Program")
+                                    // This ensures consistent deduplication by keeping FriendlyName consistent for versioned executables
                                     editors[key] = new EditorInfo
                                     {
-                                        FriendlyName = displayName,
+                                        FriendlyName = friendlyName,
                                         ExePath = fullPath,
                                         IsCustom = false
                                     };
-                                    addedEditors.Add(dedupKey);
                                 }
                                 break; // Found this exe in this basePath, no need to search other paths for this exeName
                             }
@@ -550,30 +581,35 @@ namespace Captura.Windows.Services
                 var cached = LoadCache();
                 if (cached != null && (DateTime.Now - cached.Timestamp).TotalHours < 24)
                 {
-                    // Return cached editors with deduplication by (friendlyName, directory)
+                    // Build dictionary from cached editors (by full path key)
                     var editors = new Dictionary<string, EditorInfo>(StringComparer.OrdinalIgnoreCase);
-                    var addedEditors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
+                    
                     foreach (var editor in cached.Editors)
                     {
                         if (string.IsNullOrWhiteSpace(editor.ExePath))
                             continue;
-
-                        var directory = Path.GetDirectoryName(editor.ExePath)?.ToLowerInvariant() ?? "";
-                        var dedupKey = $"{editor.FriendlyName}|{directory}";
-
-                        if (!addedEditors.Contains(dedupKey))
+                        
+                        var key = editor.ExePath.ToLowerInvariant();
+                        if (!editors.ContainsKey(key))
                         {
-                            var key = editor.ExePath.ToLowerInvariant();
-                            if (!editors.ContainsKey(key))
-                            {
-                                editors[key] = editor;
-                                addedEditors.Add(dedupKey);
-                            }
+                            editors[key] = editor;
                         }
                     }
-
-                    return editors.Values.OrderBy(e => e.FriendlyName).ToList();
+                    
+                    // Fallback: ALWAYS check common editor locations to supplement cache
+                    // This ensures versioned executables are replaced with non-versioned ones
+                    // and FriendlyNames are kept consistent for known editors
+                    AddFallbackEditors(editors);
+                    
+                    // Deduplicate: prefer non-versioned executables in the same directory
+                    var deduped = DeduplicateEditors(editors);
+                    
+                    // Update FriendlyNames for known editors in case cache has different names
+                    // e.g., "GNU Image Manipulation Program" -> "GIMP"
+                    var result = deduped.Values.ToList();
+                    UpdateFriendlyNamesForKnownEditors(result);
+                    
+                    return result.OrderBy(e => e.FriendlyName).ToList();
                 }
             }
             catch
@@ -596,6 +632,92 @@ namespace Captura.Windows.Services
             {
                 // Ignore errors
             }
+        }
+        
+        /// <summary>
+        /// Updates FriendlyNames for known editors to ensure consistency.
+        /// E.g., "GNU Image Manipulation Program" -> "GIMP" for GIMP executables.
+        /// </summary>
+        void UpdateFriendlyNamesForKnownEditors(List<EditorInfo> editors)
+        {
+            foreach (var editor in editors)
+            {
+                if (editor == null || string.IsNullOrWhiteSpace(editor.ExePath))
+                    continue;
+                
+                var exeName = Path.GetFileName(editor.ExePath).ToLowerInvariant();
+                
+                // Update known editors with their standard friendly names
+                if (exeName.Contains("gimp"))
+                {
+                    editor.FriendlyName = "GIMP";
+                }
+                else if (exeName.Contains("paintdotnet"))
+                {
+                    editor.FriendlyName = "Paint.NET";
+                }
+                else if (exeName.Contains("photoshop"))
+                {
+                    editor.FriendlyName = "Adobe Photoshop";
+                }
+                else if (exeName.Contains("i_view"))
+                {
+                    editor.FriendlyName = "IrfanView";
+                }
+                else if (exeName.Contains("xnviewmp"))
+                {
+                    editor.FriendlyName = "XnView MP";
+                }
+                else if (exeName.Contains("xnview") && !exeName.Contains("xnviewmp"))
+                {
+                    editor.FriendlyName = "XnView";
+                }
+                else if (exeName.Contains("photoscape"))
+                {
+                    editor.FriendlyName = "PhotoScape";
+                }
+                else if (exeName.Contains("fsviewer"))
+                {
+                    editor.FriendlyName = "FastStone Image Viewer";
+                }
+                else if (exeName.Contains("imageglass"))
+                {
+                    editor.FriendlyName = "ImageGlass";
+                }
+            }
+        }
+
+        /// <summary>
+        /// Determines if an executable name represents a versioned variant.
+        /// E.g., "gimp-3" or "gimp-2.10" is versioned, "gimp" is not.
+        /// </summary>
+        static bool IsVersionExecutable(string exeNameWithoutExtension)
+        {
+            if (string.IsNullOrWhiteSpace(exeNameWithoutExtension))
+                return false;
+
+            exeNameWithoutExtension = exeNameWithoutExtension.ToLowerInvariant();
+            
+            // Check for version pattern: ends with .X or contains -X or -X.X
+            // e.g., "gimp-3", "gimp-2.10", "gimp-3.2"
+            var parts = exeNameWithoutExtension.Split('-');
+            if (parts.Length > 1)
+            {
+                var versionPart = parts[parts.Length - 1]; // Last part after hyphen
+                // Check if it looks like a version number
+                return versionPart.All(c => char.IsDigit(c) || c == '.');
+            }
+
+            // Also check for .X suffix (e.g., "gimp.3")
+            if (exeNameWithoutExtension.Any(c => c == '.'))
+            {
+                var numericParts = exeNameWithoutExtension.Split('.')
+                    .Where(p => p.All(char.IsDigit))
+                    .ToArray();
+                return numericParts.Length > 0;
+            }
+
+            return false;
         }
 
         #region P/Invoke
