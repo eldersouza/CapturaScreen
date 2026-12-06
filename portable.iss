@@ -1,6 +1,9 @@
 [Setup]
 AppName=CapturaScreen
 AppVersion=v0.9.3
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+
 
 ; Allows the user to choose the extraction folder (defaults to the Desktop)
 DefaultDirName={userdesktop}\CapturaScreen
