@@ -10,6 +10,7 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <ApplicationIcon>Images\CapturaScreen.ico</ApplicationIcon>
     <Prefer32Bit>false</Prefer32Bit>
+    <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Images\CapturaScreenLogo.png" />

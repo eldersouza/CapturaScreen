@@ -24,7 +24,7 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 
 [Files]
 ; Copies the main executable and all DLLs from the Release folder (excluding debug .pdb and .xml files)
-Source: "src\Captura\bin\Release\*"; Excludes: "*.pdb,*.xml"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "src\Captura\bin\x64\Release\*"; Excludes: "*.pdb,*.xml"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 ; Optional: creates a Desktop shortcut only if the user checks the option at the end
