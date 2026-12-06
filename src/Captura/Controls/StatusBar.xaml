@@ -70,7 +70,7 @@
                           Fill="#ffb300"/>
 
                     <TextBlock Text="Update Available"/>
-                    <TextBlock Margin="4,0,0,0" Text="({Binding NewVersion})"/>
+                    <TextBlock Margin="4,0,0,0" x:Name="VersionText" Text="{Binding NewVersion, StringFormat='({0})'}"/>
                 </DockPanel>
             </Button.Content>
         </Button>

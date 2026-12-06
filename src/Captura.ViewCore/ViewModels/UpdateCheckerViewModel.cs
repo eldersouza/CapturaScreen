@@ -14,7 +14,7 @@ namespace Captura.ViewModels
         public UpdateCheckerViewModel(IUpdateChecker UpdateChecker)
         {
             _updateChecker = UpdateChecker;
-            BuildName = NormalizeBuildName(UpdateChecker.BuildName);
+            _buildName = NormalizeBuildName(UpdateChecker.BuildName);
 
             Check();
 
@@ -25,7 +25,13 @@ namespace Captura.ViewModels
                 .WithSubscribe(UpdateChecker.GoToDownloadsPage);
         }
 
-        public string BuildName { get; }
+        string _buildName;
+
+        public string BuildName
+        {
+            get => _buildName;
+            set => Set(ref _buildName, value);
+        }
 
         void Check()
         {
