@@ -11,7 +11,8 @@ using MapFlags = SharpDX.Direct3D11.MapFlags;
 
 namespace Captura.Windows.DirectX
 {
-    public class Texture2DFrame : INV12Frame
+    // public class Texture2DFrame : INV12Frame
+    public class Texture2DFrame : IBitmapFrame
     {
         public Texture2D Texture { get; }
         public Texture2D PreviewTexture { get; }
@@ -100,6 +101,7 @@ namespace Captura.Windows.DirectX
             }
         }
 
+        // CopyNV12To - possibly remove in the future
         public void CopyNV12To(byte[] Buffer)
         {
             if (Buffer == null)

@@ -6,7 +6,7 @@ namespace Captura.FFmpeg
     {
         const string Descr = "Encode to Avi with Mp3 audio using Xvid encoder";
 
-        public XvidVideoCodec() : base("Avi (Xvid, Mp3)", ".avi", Descr) { }
+        public XvidVideoCodec() : base("Xvid, MP3", ".avi", Descr) { }
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Mp3;
 

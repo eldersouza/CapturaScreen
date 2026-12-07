@@ -52,7 +52,7 @@ namespace Captura.ViewModels
 
             MultipleVideoWriters = VideoWritersViewModel.AvailableVideoWriters
                 .ObserveProperty(M => M.Count)
-                .Select(M => M > 1)
+                .Select(M => M > 0)
                 .ToReadOnlyReactivePropertySlim();
 
             IsFFmpeg = VideoWritersViewModel

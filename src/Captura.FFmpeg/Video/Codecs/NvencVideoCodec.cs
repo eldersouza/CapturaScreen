@@ -25,12 +25,12 @@ namespace Captura.FFmpeg
 
         public static NvencVideoCodec CreateH264()
         {
-            return new NvencVideoCodec("NVenc: Mp4 (H.264/AVC, AAC)", "h264_nvenc", "Encode to Mp4: H.264 with AAC audio using NVenc");
+            return new NvencVideoCodec("H.264/AVC + AAC (NVenc)", "h264_nvenc", "Encode to Mp4: H.264 with AAC audio using NVenc");
         }
 
         public static NvencVideoCodec CreateHevc()
         {
-            return new NvencVideoCodec("NVenc: Mp4 (H.265/HEVC, AAC)", "hevc_nvenc", "Encode to Mp4: HEVC with AAC audio using NVenc");
+            return new NvencVideoCodec("H.265/HEVC + AAC (NVenc)", "hevc_nvenc", "Encode to Mp4: HEVC with AAC audio using NVenc");
         }
     }
 }

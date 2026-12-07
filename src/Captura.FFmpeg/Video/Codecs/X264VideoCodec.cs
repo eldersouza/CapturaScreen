@@ -6,7 +6,7 @@ namespace Captura.FFmpeg
     {
         const string Descr = "Encode to Mp4: H.264 with AAC audio using x264 encoder.";
 
-        public X264VideoCodec() : base("Mp4 (H.264/AVC, AAC)", ".mp4", Descr) { }
+        public X264VideoCodec() : base("H.264/AVC + AAC (CPU)", ".mp4", Descr) { }
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
 

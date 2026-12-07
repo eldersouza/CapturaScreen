@@ -7,7 +7,7 @@ namespace Captura.FFmpeg
     {
         public FFmpegAudioArgsProvider AudioArgsProvider { get; }
 
-        const string Experimental = "-strict -2";
+        // const string Experimental = "-strict -2";
 
         FFmpegAudioItem(string Name, string Extension, FFmpegAudioArgsProvider AudioArgsProvider)
         {
@@ -36,7 +36,7 @@ namespace Captura.FFmpeg
             var b = 32 * (1 + (15 * (Quality - 1)) / 99);
 
             OutputArgs.SetAudioCodec("aac")
-                .AddArg(Experimental)
+                // .AddArg(Experimental)
                 .AddArg("b:a", $"{b}k");
         };
 

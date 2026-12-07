@@ -30,7 +30,28 @@
         {
             return AddArg($"-{Key} {Value}");
         }
+        
+        public FFmpegOutputArgs ApplyResize(int Width, int Height)
+        {
+            var existingVfIndex = Args.FindIndex(a => a.StartsWith("-vf "));
+            if (existingVfIndex >= 0)
+            {
+                var existingVf = Args[existingVfIndex];
+                if (existingVf.Contains("scale="))
+                {
+                    Args[existingVfIndex] = existingVf.Replace("scale=", $"scale={Width}:{Height}:");
+                }
+                else
+                {
+                    Args[existingVfIndex] = $"{existingVf},scale={Width}:{Height}";
+                }
 
+                return this;
+            }
+
+            return AddArg("vf", $"scale={Width}:{Height}");
+        }
+        
         public FFmpegOutputArgs SetVideoSize(int Width, int Height)
         {
             return AddArg("video_size", $"{Width}x{Height}");

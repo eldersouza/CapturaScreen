@@ -53,6 +53,9 @@ namespace Captura.FFmpeg
             var w = Args.ImageProvider.Width;
             var h = Args.ImageProvider.Height;
 
+            // IF nv12 ("Use GDI instead of DesktopDuplication" unchecked):
+            // Use GPU Shader Direct3D 11 to convert BGRA (Desktop Duplication) to NV12, and:
+            // allocate w*h*1.5 bytes
             _videoBuffer = new byte[(int)(w * h * (nv12 ? 1.5 : 4))];
 
             var videoPipeName = GetPipeName();
@@ -67,6 +70,8 @@ namespace Captura.FFmpeg
                 .AddArg("framerate", Args.FrameRate)
                 .SetFormat("rawvideo")
                 .AddArg("pix_fmt", nv12 ? "nv12" : "rgb32")
+                // .AddArg("pix_fmt", "rgb32")
+                // .AddArg("pix_fmt", "bgra")
                 .SetVideoSize(w, h);
 
             var output = argsBuilder.AddOutputFile(Args.FileName)
@@ -85,7 +90,8 @@ namespace Captura.FFmpeg
                 if (height % 2 == 1)
                     ++height;
 
-                output.AddArg("vf", $"scale={width}:{height}");
+                // output.AddArg("vf", $"scale={width}:{height}");
+                output.ApplyResize(width, height);
             }
 
             if (Args.AudioProvider != null)
