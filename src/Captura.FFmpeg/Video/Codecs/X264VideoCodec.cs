@@ -19,6 +19,7 @@ namespace Captura.FFmpeg
                 .AddArg("crf", crf)
                 .AddArg("pix_fmt", Settings.X264.PixelFormat)
                 .AddArg("preset", Settings.X264.Preset);
+                // .AddArg("tune", "zerolatency");
         }
     }
 }

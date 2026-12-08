@@ -22,7 +22,8 @@ namespace Captura.FFmpeg
         // Semaphore limits pending frames to prevent pipe saturation.
         // Increased to 2000 from 1000 to minimize visual artifacts.
         // Each frame can occupy the semaphore for an indeterminate amount of time while FFmpeg processes it.
-        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(2000);
+        // readonly SemaphoreSlim _spVideo = new SemaphoreSlim(2000);
+        readonly SemaphoreSlim _spVideo = new SemaphoreSlim(8);
 
         // Timeout for acquiring the semaphore. If exceeded, frame is dropped
         // (backpressure mode). Increased from 50ms to 75ms to reduce unnecessary drops
@@ -113,8 +114,12 @@ namespace Captura.FFmpeg
                                             * wf.Channels
                                             * (wf.BitsPerSample / 8.0));
 
-                // UpdatePeriod * Frequency * (Bytes per Second) * Channels * 2
-                var audioBufferSize = (int)((1000.0 / Args.FrameRate) * 44.1 * 2 * 2 * 2);
+                // UpdatePeriod * Frequency * (Bytes per Sample) * Channels * 2
+                var calculatedAudioBuffer = (int)((1000.0 / Args.FrameRate) * 44.1 * 2 * 2 * 2);
+
+                // Ensures a minimum buffer of 1 MB (~5.8 seconds of 44.1kHz stereo PCM audio)
+                // to prevent deadlock while codecs with lookahead (e.g., x264) fill the initial queue.
+                var audioBufferSize = Math.Max(calculatedAudioBuffer, 1024 * 1024);
 
                 _audioPipe = new NamedPipeServerStream(audioPipeName, PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, audioBufferSize);
             }
@@ -241,6 +246,36 @@ namespace Captura.FFmpeg
                 _lastFrameTask = Task.CompletedTask;
             }
 
+            // Wait for the previous write operation on the pipe to complete before overwriting _videoBuffer,
+            // preventing corruption of the frame in transit and an infinite accumulation of Tasks.
+            if (!_lastFrameTask.IsCompleted)
+            {
+                if (!_lastFrameTask.Wait(_spTimeout))
+                {
+                    if (!(Frame is RepeatFrame))
+                    {
+                        Frame.Dispose();
+                    }
+
+                    ++_skippedFrames;
+                    ++_excessiveDropStreak;
+
+                    if (_excessiveDropStreak < MaxExcessiveDrops / 2)
+                    {
+                        ++_frameStreak;
+                    }
+
+                    if (_excessiveDropStreak >= MaxExcessiveDrops)
+                    {
+                        string errorMsg = $"FFmpeg appears frozen (too many drops: {_excessiveDropStreak}). Last encoding output check: [no output]";
+                        _ffmpegProcess?.Kill();
+                        throw new FFmpegException(-1, new TimeoutException(errorMsg));
+                    }
+
+                    return;
+                }
+            }
+
             if (!(Frame is RepeatFrame))
             {
                 using (Frame)
@@ -322,7 +357,7 @@ namespace Captura.FFmpeg
                     {
                         _spVideo.Release();
                     }
-                });
+                }).Unwrap();
             }
             catch (Exception e) when (_ffmpegProcess.HasExited)
             {
