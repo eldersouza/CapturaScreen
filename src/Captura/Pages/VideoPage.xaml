@@ -271,40 +271,48 @@
             <DockPanel VerticalAlignment="Center"
                        Margin="0,5"
                        Visibility="{Binding ViewConditions.MultipleVideoWriters.Value, Source={StaticResource ServiceLocator}, Converter={StaticResource BoolToVisibilityConverter}}">
-                <StackPanel MinWidth="180">
-                    <Label Content="Container"
-                           FontWeight="Bold"
-                           Margin="0,0,0,2"
-                           Visibility="{Binding ViewConditions.IsFFmpeg.Value, Source={StaticResource ServiceLocator}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <StackPanel MinWidth="220">
+                    <StackPanel Orientation="Horizontal"
+                                  Margin="0,0,0,5"
+                                  Visibility="{Binding ViewConditions.IsFFmpeg.Value, Source={StaticResource ServiceLocator}, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Label Content="Container"
+                               FontWeight="Bold"
+                               Margin="0,0,8,0"/>
 
-                    <ComboBox ItemsSource="{Binding VideoWritersViewModel.AvailableContainers, Source={StaticResource ServiceLocator}}"
-                              SelectedItem="{Binding VideoWritersViewModel.SelectedVideoContainer, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
-                              DisplayMemberPath="Name"
-                              IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"
-                              Visibility="{Binding ViewConditions.IsFFmpeg.Value, Source={StaticResource ServiceLocator}, Converter={StaticResource BoolToVisibilityConverter}}"
-                              Margin="0,0,0,5"/>
+                        <ComboBox ItemsSource="{Binding VideoWritersViewModel.AvailableContainers, Source={StaticResource ServiceLocator}}"
+                                  SelectedItem="{Binding VideoWritersViewModel.SelectedVideoContainer, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
+                                  DisplayMemberPath="Name"
+                                  IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"
+                                  MinWidth="120"
+                                  HorizontalAlignment="Left"/>
+                    </StackPanel>
 
-                    <Label Content="Codecs"
-                           FontWeight="Bold"
-                           Margin="0,0,0,2"/>
+                    <StackPanel Orientation="Horizontal"
+                                  Margin="0,0,0,5">
+                        <Label Content="Codecs"
+                               FontWeight="Bold"
+                               Margin="0,0,8,0"/>
 
-                    <ComboBox ItemsSource="{Binding VideoWritersViewModel.AvailableVideoWriters, Source={StaticResource ServiceLocator}}"
-                              SelectedValue="{Binding VideoWritersViewModel.SelectedVideoWriter, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
-                              IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"
-                              Name="VideoWriterComboBox">
-                        <ComboBox.ToolTip>
-                            <StackPanel MinWidth="200">
-                                <Label Content="{Binding VideoWritersViewModel.SelectedVideoWriter, Mode=OneWay, Source={StaticResource ServiceLocator}}"
-                                       FontWeight="Bold"/>
+                        <ComboBox ItemsSource="{Binding VideoWritersViewModel.AvailableVideoWriters, Source={StaticResource ServiceLocator}}"
+                                  SelectedValue="{Binding VideoWritersViewModel.SelectedVideoWriter, Mode=TwoWay, Source={StaticResource ServiceLocator}}"
+                                  IsEnabled="{Binding ViewConditions.IsEnabled.Value, Source={StaticResource ServiceLocator}}"
+                                  Name="VideoWriterComboBox"
+                                  MinWidth="120"
+                                  HorizontalAlignment="Left">
+                            <ComboBox.ToolTip>
+                                <StackPanel MinWidth="200">
+                                    <Label Content="{Binding VideoWritersViewModel.SelectedVideoWriter, Mode=OneWay, Source={StaticResource ServiceLocator}}"
+                                           FontWeight="Bold"/>
 
-                                <Label Content="{Binding VideoWritersViewModel.SelectedVideoWriter.Extension, Mode=OneWay, Source={StaticResource ServiceLocator}}"
-                                       ContentStringFormat="{}File extension: {0}"/>
+                                    <Label Content="{Binding VideoWritersViewModel.SelectedVideoWriter.Extension, Mode=OneWay, Source={StaticResource ServiceLocator}}"
+                                           ContentStringFormat="{}File extension: {0}"/>
 
-                                <TextBlock Text="{Binding VideoWritersViewModel.SelectedVideoWriter.Description, Mode=OneWay, Source={StaticResource ServiceLocator}}"
-                                           Visibility="{Binding VideoWritersViewModel.SelectedVideoWriter.Description, Converter={StaticResource NotNullConverter}, Source={StaticResource ServiceLocator}}"/>
-                            </StackPanel>
-                        </ComboBox.ToolTip>
-                    </ComboBox>
+                                    <TextBlock Text="{Binding VideoWritersViewModel.SelectedVideoWriter.Description, Mode=OneWay, Source={StaticResource ServiceLocator}}"
+                                               Visibility="{Binding VideoWritersViewModel.SelectedVideoWriter.Description, Converter={StaticResource NotNullConverter}, Source={StaticResource ServiceLocator}}"/>
+                                </StackPanel>
+                            </ComboBox.ToolTip>
+                        </ComboBox>
+                    </StackPanel>
                 </StackPanel>
             </DockPanel>
 
