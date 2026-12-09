@@ -2,13 +2,14 @@
 
 namespace Captura.FFmpeg
 {
-    abstract class FFmpegVideoCodec : IVideoWriterItem
+    abstract class FFmpegVideoCodec : IVideoWriterItem, IVideoWriterAvailability
     {
         protected FFmpegVideoCodec(string Name, string Extension, string Description)
         {
             this.Name = Name;
             this.Extension = Extension;
             this.Description = Description;
+            IsAvailable = true;
         }
 
         public virtual string Name { get; }
@@ -16,6 +17,10 @@ namespace Captura.FFmpeg
         public virtual string Extension { get; }
 
         public string Description { get; }
+
+        public bool IsAvailable { get; set; }
+
+        public string UnavailableReason { get; set; }
 
         public abstract FFmpegAudioArgsProvider AudioArgsProvider { get; }
 

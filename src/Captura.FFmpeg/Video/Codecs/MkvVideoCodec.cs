@@ -78,7 +78,7 @@ namespace Captura.FFmpeg
         }
     }
 
-    class MkvNvencVideoCodec : FFmpegVideoCodec
+    class MkvNvencVideoCodec : FFmpegVideoCodec, IHardwareCodec
     {
         readonly string _ffmpegCodecName;
 
@@ -90,6 +90,10 @@ namespace Captura.FFmpeg
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
 
+        public EncoderHardwareType HardwareType => EncoderHardwareType.NvidiaNvenc;
+
+        public string FFmpegEncoderName => _ffmpegCodecName;
+
         public override void Apply(FFmpegSettings Settings, VideoWriterArgs WriterArgs, FFmpegOutputArgs OutputArgs)
         {
             OutputArgs.AddArg("c:v", _ffmpegCodecName)
@@ -98,13 +102,17 @@ namespace Captura.FFmpeg
         }
     }
 
-    class MkvNvencHevcVideoCodec : FFmpegVideoCodec
+    class MkvNvencHevcVideoCodec : FFmpegVideoCodec, IHardwareCodec
     {
         const string Descr = "Encode to Matroska: HEVC (H.265) with AAC audio using NVenc.";
 
         public MkvNvencHevcVideoCodec() : base("H.265/HEVC + AAC (NVenc)", ".mkv", Descr) { }
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
+
+        public EncoderHardwareType HardwareType => EncoderHardwareType.NvidiaNvenc;
+
+        public string FFmpegEncoderName => "hevc_nvenc";
 
         public override void Apply(FFmpegSettings Settings, VideoWriterArgs WriterArgs, FFmpegOutputArgs OutputArgs)
         {
@@ -114,13 +122,17 @@ namespace Captura.FFmpeg
         }
     }
 
-    class MkvQsvHevcVideoCodec : FFmpegVideoCodec
+    class MkvQsvHevcVideoCodec : FFmpegVideoCodec, IHardwareCodec
     {
         const string Descr = "Encode to Matroska: HEVC (H.265) with AAC audio using Intel QuickSync.";
 
         public MkvQsvHevcVideoCodec() : base("H.265/HEVC + AAC (Intel QuickSync)", ".mkv", Descr) { }
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
+
+        public EncoderHardwareType HardwareType => EncoderHardwareType.IntelQsv;
+
+        public string FFmpegEncoderName => "hevc_qsv";
 
         public override void Apply(FFmpegSettings Settings, VideoWriterArgs WriterArgs, FFmpegOutputArgs OutputArgs)
         {

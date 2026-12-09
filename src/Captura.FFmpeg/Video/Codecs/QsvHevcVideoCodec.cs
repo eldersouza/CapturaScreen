@@ -2,13 +2,17 @@
 
 namespace Captura.FFmpeg
 {
-    class QsvHevcVideoCodec : FFmpegVideoCodec
+    class QsvHevcVideoCodec : FFmpegVideoCodec, IHardwareCodec
     {
         const string Descr = "Encode to Mp4: HEVC (H.265) with AAC audio using Intel QuickSync hardware encoding.\nRequires the processor to be Skylake generation or later";
 
         public QsvHevcVideoCodec() : base("H.265/HEVC + AAC (Intel QuickSync)", ".mp4", Descr) { }
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
+
+        public EncoderHardwareType HardwareType => EncoderHardwareType.IntelQsv;
+
+        public string FFmpegEncoderName => "hevc_qsv";
 
         public override void Apply(FFmpegSettings Settings, VideoWriterArgs WriterArgs, FFmpegOutputArgs OutputArgs)
         {

@@ -2,7 +2,7 @@
 
 namespace Captura.FFmpeg
 {
-    class NvencVideoCodec : FFmpegVideoCodec
+    class NvencVideoCodec : FFmpegVideoCodec, IHardwareCodec
     {
         readonly string _fFmpegCodecName;
 
@@ -15,6 +15,10 @@ namespace Captura.FFmpeg
         }
 
         public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
+
+        public EncoderHardwareType HardwareType => EncoderHardwareType.NvidiaNvenc;
+
+        public string FFmpegEncoderName => _fFmpegCodecName;
 
         public override void Apply(FFmpegSettings Settings, VideoWriterArgs WriterArgs, FFmpegOutputArgs OutputArgs)
         {

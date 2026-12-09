@@ -39,6 +39,10 @@ namespace Captura.ViewModels
 
         public IEnumerable<IVideoConverter> AvailablePostWriters { get; }
 
+        readonly GpuEncoderDetector _gpuEncoderDetector = new GpuEncoderDetector();
+
+        GpuAvailableCache _gpuCache;
+
         public VideoWritersViewModel(IEnumerable<IVideoWriterProvider> WriterProviders,
             IEnumerable<IVideoConverter> PostWriters,
             SharpAviWriterProvider SharpAviWriterProvider)
@@ -62,6 +66,59 @@ namespace Captura.ViewModels
                 SelectedVideoWriterKind = VideoWriterProviders[0];
 
             SelectedVideoContainer = AvailableContainers.FirstOrDefault();
+
+            // Kick off GPU detection in the background; refresh availability when done.
+            LoadGpuAvailabilityAsync();
+        }
+
+        async void LoadGpuAvailabilityAsync()
+        {
+            try
+            {
+                _gpuCache = await _gpuEncoderDetector.GetCacheAsync();
+
+                RefreshCodecs();
+            }
+            catch
+            {
+                // Detection failure must not break codec listing; everything stays selectable.
+            }
+        }
+
+        bool IsCodecAvailable(IVideoWriterItem item)
+        {
+            if (item == null)
+                return false;
+
+            // Non-FFmpeg items and CPU codecs are always available.
+            if (!(item is IHardwareCodec hardwareCodec))
+                return true;
+
+            if (hardwareCodec.HardwareType == EncoderHardwareType.Cpu)
+                return true;
+
+            // No detection data yet: keep selectable to avoid flashing unavailable during startup.
+            if (_gpuCache == null)
+                return true;
+
+            return _gpuCache.IsEncoderAvailable(hardwareCodec.FFmpegEncoderName)
+                   || _gpuCache.IsHardwareAvailable(hardwareCodec.HardwareType);
+        }
+
+        static string UnavailableReasonFor(IVideoWriterItem item)
+        {
+            if (item is IHardwareCodec hardwareCodec)
+            {
+                switch (hardwareCodec.HardwareType)
+                {
+                    case EncoderHardwareType.IntelQsv: return "Intel QuickSync hardware not detected";
+                    case EncoderHardwareType.NvidiaNvenc: return "NVIDIA NVENC hardware not detected";
+                    case EncoderHardwareType.AmdAmf: return "AMD AMF hardware not detected";
+                    default: return "Required hardware not detected";
+                }
+            }
+
+            return null;
         }
 
         public void RefreshCodecs()
@@ -92,6 +149,12 @@ namespace Captura.ViewModels
 
             foreach (var writerItem in items)
             {
+                if (writerItem is IVideoWriterAvailability availability)
+                {
+                    availability.IsAvailable = IsCodecAvailable(writerItem);
+                    availability.UnavailableReason = availability.IsAvailable ? null : UnavailableReasonFor(writerItem);
+                }
+
                 _videoWriters.Add(writerItem);
             }
 

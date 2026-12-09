@@ -299,6 +299,16 @@
                                   Name="VideoWriterComboBox"
                                   MinWidth="120"
                                   HorizontalAlignment="Left">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem">
+                                    <Setter Property="IsEnabled" Value="{Binding IsAvailable}"/>
+                                    <Setter Property="ToolTip">
+                                        <Setter.Value>
+                                            <TextBlock Text="{Binding UnavailableReason}"/>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
                             <ComboBox.ToolTip>
                                 <StackPanel MinWidth="200">
                                     <Label Content="{Binding VideoWritersViewModel.SelectedVideoWriter, Mode=OneWay, Source={StaticResource ServiceLocator}}"
