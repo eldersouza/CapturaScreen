@@ -27,6 +27,7 @@ namespace Captura.FFmpeg
             yield return new X264VideoCodec();
             yield return new QsvH264VideoCodec();
             yield return NvencVideoCodec.CreateH264();
+            yield return new X265VideoCodec();
             yield return new QsvHevcVideoCodec();
             yield return NvencVideoCodec.CreateHevc();
 
