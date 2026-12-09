@@ -36,6 +36,7 @@ namespace Captura.FFmpeg
             yield return new MkvX264VideoCodec();
             yield return new MkvQsvH264VideoCodec();
             yield return new MkvNvencVideoCodec("H.264/AVC + AAC (NVenc)", "h264_nvenc");
+            yield return new MkvX265VideoCodec();
             yield return new MkvQsvHevcVideoCodec();
             yield return new MkvNvencHevcVideoCodec();
 

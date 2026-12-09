@@ -59,6 +59,25 @@ namespace Captura.FFmpeg
         }
     }
 
+    class MkvX265VideoCodec : FFmpegVideoCodec
+    {
+        const string Descr = "Encode to Matroska: H.265 with AAC audio using x265 encoder.";
+
+        public MkvX265VideoCodec() : base("H.265/HEVC + AAC (CPU)", ".mkv", Descr) { }
+
+        public override FFmpegAudioArgsProvider AudioArgsProvider => FFmpegAudioItem.Aac;
+
+        public override void Apply(FFmpegSettings Settings, VideoWriterArgs WriterArgs, FFmpegOutputArgs OutputArgs)
+        {
+            var crf = (51 * (100 - WriterArgs.VideoQuality)) / 99;
+
+            OutputArgs.AddArg("c:v", "libx265")
+                .AddArg("crf", crf)
+                .AddArg("pix_fmt", Settings.X264.PixelFormat)
+                .AddArg("preset", Settings.X264.Preset);
+        }
+    }
+
     class MkvNvencVideoCodec : FFmpegVideoCodec
     {
         readonly string _ffmpegCodecName;
