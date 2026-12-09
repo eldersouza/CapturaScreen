@@ -18,5 +18,6 @@
     <captura:StaticResourceConverter x:Key="StaticResourceConverter"/>
     <captura:IsLessThanConverter x:Key="IsLessThanConverter"/>
     <captura:LanguageConverter x:Key="LanguageConverter"/>
+    <captura:InverseBoolToLineThroughConverter x:Key="InverseBoolToLineThroughConverter"/>
     <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
 </ResourceDictionary>
