@@ -69,78 +69,128 @@
                            Name="CustomCodecsPanel">
                     <DockPanel DockPanel.Dock="Top">
                         <local:ModernButton ToolTip="Add"
-                                            Command="{Binding AddCustomCodecCommand}"
-                                            IconData="{Binding Icons.Add, Source={StaticResource ServiceLocator}}"/>
+                                              Command="{Binding AddCustomCodecCommand}"
+                                              IconData="{Binding Icons.Add, Source={StaticResource ServiceLocator}}"/>
                         
                         <Label Content="Add Codec"
                                VerticalAlignment="Center"/>
                     </DockPanel>
                     
                     <Grid>
-                        <ItemsControl ItemsSource="{Binding Settings.CustomCodecs}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Margin="5"
-                                            BorderThickness="0.5"
-                                            BorderBrush="{StaticResource ItemText}">
-                                        <Grid Margin="5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Settings.CustomCodecs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="5"
+                                                BorderThickness="0.5"
+                                                BorderBrush="{StaticResource ItemText}">
+                                            <Grid Margin="5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                            
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition/>
+                                                    <RowDefinition/>
+                                                    <RowDefinition/>
+                                                    <RowDefinition/>
+                                                </Grid.RowDefinitions>
+
+                                                <local:ModernButton ToolTip="Delete"
+                                                                      Grid.Column="2"
+                                                                      CommandParameter="{Binding}"
+                                                                      Command="{Binding DataContext.RemoveCustomCodecCommand, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ItemsControl}}}"
+                                                                      IconData="{Binding Icons.Close, Source={StaticResource ServiceLocator}}"/>
                                     
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition/>
-                                                <RowDefinition/>
-                                                <RowDefinition/>
-                                                <RowDefinition/>
-                                            </Grid.RowDefinitions>
-
-                                            <local:ModernButton ToolTip="Delete"
-                                                                Grid.Column="2"
-                                                                CommandParameter="{Binding}"
-                                                                Command="{Binding DataContext.RemoveCustomCodecCommand, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ItemsControl}}}"
-                                                                IconData="{Binding Icons.Close, Source={StaticResource ServiceLocator}}"/>
-                                    
-                                            <Label Content="Name"/>
+                                                <Label Content="Name"/>
+                                                
+                                                <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Grid.Column="1"
+                                                         Margin="5"/>
                                             
-                                            <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     Grid.Column="1"
-                                                     Margin="5"/>
-                                            
-                                            <Label Content="Args"
-                                                   Grid.Row="1"/>
+                                                <Label Content="Args"
+                                                       Grid.Row="1"/>
 
-                                            <TextBox Text="{Binding Args, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     Grid.Column="1"
-                                                     Grid.Row="1"
-                                                     Margin="5"/>
+                                                <TextBox Text="{Binding Args, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Grid.Column="1"
+                                                         Grid.Row="1"
+                                                         Margin="5"
+                                                         LostFocus="ArgsTextBox_LostFocus"/>
 
-                                            <Label Content="Extension"
-                                                   Grid.Row="2"/>
+                                                <Label Content="Extension"
+                                                       Grid.Row="2"/>
 
-                                            <TextBox Text="{Binding Extension, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     Grid.Column="1"
-                                                     Grid.Row="2"
-                                                     Margin="5"/>
+                                                <TextBox Text="{Binding Extension, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Grid.Column="1"
+                                                         Grid.Row="2"
+                                                         Margin="5"/>
                                             
-                                            <Label Content="Audio Format"
-                                                   Grid.Row="3"/>
+                                                <Label Content="Audio Format"
+                                                       Grid.Row="3"/>
                                             
-                                            <ComboBox ItemsSource="{Binding DataContext.AudioCodecNames, ElementName=CustomCodecsPanel}"
-                                                      SelectedValue="{Binding AudioFormat, Mode=TwoWay}"
-                                                      Grid.Row="3"
-                                                      Grid.Column="1"
-                                                      Margin="5"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                                <ComboBox ItemsSource="{Binding DataContext.AudioCodecNames, ElementName=CustomCodecsPanel}"
+                                                          SelectedValue="{Binding AudioFormat, Mode=TwoWay}"
+                                                          Grid.Row="3"
+                                                          Grid.Column="1"
+                                                          Margin="5"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        
+                        <StackPanel Grid.Row="1"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,10,0,0">
+                            <Button Content="OK"
+                                    IsEnabled="{Binding HasValidationWarning, Converter={StaticResource NegatingConverter}}"
+                                    Click="OnOkClick"/>
+                        </StackPanel>
                     </Grid>
                 </DockPanel>
             </TabItem>
         </TabControl>
+        
+        <!-- Warning Panel -->
+        <Border Background="#FFF0F0F0"
+                BorderBrush="#FF404040"
+                BorderThickness="1"
+                CornerRadius="3"
+                Visibility="{Binding HasValidationWarning, Converter={StaticResource BoolToVisibilityConverter}, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="10"
+                Padding="10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Path Data="M16,12 L10,12 L10,8 L16,8 L16,12 M13,16 L7,16 L7,18 L13,18 L13,16"
+                      Fill="Red"
+                      Margin="0,0,10,0"/>
+                <TextBlock Text="{Binding ValidationWarningMessage}"
+                           Grid.Column="1"
+                           TextWrapping="Wrap"
+                           Foreground="Black"/>
+                <Button Content="×"
+                        Grid.Column="2"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        FontWeight="Bold"
+                        FontSize="14"
+                        Margin="10,0,0,0"
+                        Click="OnWarningCloseClick"/>
+            </Grid>
+        </Border>
     </Grid>
 </Page>
