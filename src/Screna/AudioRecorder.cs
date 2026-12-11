@@ -89,7 +89,8 @@ namespace Captura.Audio
                 Thread.Sleep(ReadInterval);
             }
         }
-
+#pragma warning disable CS0067
         public event Action<Exception> ErrorOccurred;
+#pragma warning restore CS0067
     }
 }

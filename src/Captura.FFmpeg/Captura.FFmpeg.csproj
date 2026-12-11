@@ -9,6 +9,7 @@
     <ProjectReference Include="..\Captura.Loc\Captura.Loc.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="CommandLineParser" Version="2.9.1" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
     <PackageReference Include="SharpCompress" Version="0.38.0" />
   </ItemGroup>
