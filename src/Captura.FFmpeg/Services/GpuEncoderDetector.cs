@@ -18,8 +18,11 @@ namespace Captura.FFmpeg
     public class GpuEncoderDetector
     {
         const string CacheFileName = "gpu-available.json";
+        const string FfmpegNotFoundMessage = "ffmpeg.exe not found";
 
         static readonly string CachePath;
+        static readonly object Sync = new object();
+        static int _retriedAfterNotFound;
 
         static GpuEncoderDetector()
         {
@@ -56,18 +59,30 @@ namespace Captura.FFmpeg
         /// </summary>
         public GpuAvailableCache GetCache(bool forceRefresh = false)
         {
-            if (!forceRefresh)
+            lock (Sync)
             {
-                var cached = LoadCache();
+                if (!forceRefresh)
+                {
+                    var cached = LoadCache();
 
-                if (cached != null)
-                    return cached;
+                    if (cached != null)
+                    {
+                        if (ShouldRetryAfterFfmpegNotFound(cached))
+                        {
+                            var refreshed = Detect();
+                            SaveCache(refreshed);
+                            return refreshed;
+                        }
+
+                        return cached;
+                    }
+                }
+
+                var cache = Detect();
+                SaveCache(cache);
+
+                return cache;
             }
-
-            var cache = Detect();
-            SaveCache(cache);
-
-            return cache;
         }
 
         /// <summary>Returns the available encoder names (cached). Triggers detection if no cache exists.</summary>
@@ -103,6 +118,61 @@ namespace Captura.FFmpeg
             catch
             {
                 // Cache is best-effort; failure to save should not break the app.
+            }
+        }
+
+        static bool ShouldRetryAfterFfmpegNotFound(GpuAvailableCache cached)
+        {
+            if (cached?.Results == null || cached.Results.Count == 0)
+                return false;
+
+            var hasNotFound = cached.Results.Any(result =>
+                string.Equals(result.ErrorSummary, FfmpegNotFoundMessage, StringComparison.Ordinal));
+
+            if (!hasNotFound)
+                return false;
+
+            // Only one retry attempt per process (consume the slot up front so we never
+            // loop/wait repeatedly on machines where ffmpeg is genuinely unavailable).
+            if (Interlocked.CompareExchange(ref _retriedAfterNotFound, 1, 0) != 0)
+                return false;
+
+            // Retry only when ffmpeg is now resolvable (locator/startup may have fixed it).
+            // Wait briefly to tolerate the startup race (locator running in background).
+            if (!WaitForFfmpegResolvable(TimeSpan.FromSeconds(10)))
+                return false;
+
+            return true;
+        }
+
+        static bool WaitForFfmpegResolvable(TimeSpan timeout)
+        {
+            if (IsFfmpegResolvable())
+                return true;
+
+            var sw = Stopwatch.StartNew();
+
+            while (sw.Elapsed < timeout)
+            {
+                Thread.Sleep(250);
+
+                if (IsFfmpegResolvable())
+                    return true;
+            }
+
+            return false;
+        }
+
+        static bool IsFfmpegResolvable()
+        {
+            try
+            {
+                var path = FFmpegService.FFmpegExePath;
+                return !string.IsNullOrWhiteSpace(path) && File.Exists(path);
+            }
+            catch
+            {
+                return false;
             }
         }
 

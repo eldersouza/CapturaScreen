@@ -167,7 +167,21 @@ namespace Captura
             try
             {
                 var ffmpegLocator = ServiceProvider.Get<FFmpegLocator>();
-                _ = ffmpegLocator.EnsureLocatedAsync();
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        ffmpegLocator.EnsureLocated();
+
+                        // After locating ffmpeg, refresh GPU encoder cache if a previous
+                        // detection was poisoned by "ffmpeg.exe not found".
+                        new GpuEncoderDetector().GetCache();
+                    }
+                    catch
+                    {
+                        // Best-effort: ffmpeg auto-location / gpu detection must not break startup.
+                    }
+                });
             }
             catch
             {
