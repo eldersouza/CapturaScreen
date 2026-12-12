@@ -21,15 +21,22 @@ namespace Captura.ViewModels
 
         private readonly Lazy<Task<FFmpegParameters>> _ffmpegParamsTask;
 
-        public FFmpegCodecsViewModel(FFmpegSettings Settings)
+        readonly VideoWritersViewModel _videoWritersViewModel;
+
+        public FFmpegCodecsViewModel(FFmpegSettings Settings, VideoWritersViewModel VideoWritersViewModel)
         {
             this.Settings = Settings;
+            _videoWritersViewModel = VideoWritersViewModel;
 
             AddCustomCodecCommand = new ReactiveCommand()
                 .WithSubscribe(() => AddCustomCodec());
 
             RemoveCustomCodecCommand = new ReactiveCommand<FFmpegCodecSettings>()
-                .WithSubscribe(M => Settings.CustomCodecs.Remove(M));
+                .WithSubscribe(M =>
+                {
+                    Settings.CustomCodecs.Remove(M);
+                    _videoWritersViewModel.RefreshCodecs();
+                });
 
             _ffmpegParamsTask = new Lazy<Task<FFmpegParameters>>(() => FFmpegParametersCollector.GetParametersAsync());
         }
@@ -62,6 +69,7 @@ namespace Captura.ViewModels
         void AddCustomCodec()
         {
             Settings.CustomCodecs.Add(new FFmpegCodecSettings());
+            _videoWritersViewModel.RefreshCodecs();
         }
 
         /// <summary>
