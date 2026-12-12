@@ -5,8 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using Captura.FFmpeg;
 using Captura.Loc;
 using Captura.Models;
 using Captura.MouseKeyHook;
@@ -161,6 +163,16 @@ namespace Captura
             BindLanguageSetting(settings);
 
             BindKeymapSetting(settings);
+
+            try
+            {
+                var ffmpegLocator = ServiceProvider.Get<FFmpegLocator>();
+                _ = ffmpegLocator.EnsureLocatedAsync();
+            }
+            catch
+            {
+                // Best-effort: ffmpeg auto-location must not break startup.
+            }
         }
 
         void OnCurrentDomainOnUnhandledException(object S, UnhandledExceptionEventArgs E)

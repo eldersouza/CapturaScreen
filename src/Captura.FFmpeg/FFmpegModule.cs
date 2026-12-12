@@ -8,6 +8,7 @@ namespace Captura.FFmpeg
         public static void Load(IBinder Binder)
         {
             Binder.BindSingleton<FFmpegSettings>();
+            Binder.BindSingleton<FFmpegLocator>();
             Binder.BindAsInterfaceAndClass<IVideoWriterProvider, FFmpegWriterProvider>();
             Binder.BindAsInterfaceAndClass<IVideoWriterProvider, StreamingWriterProvider>();
 
