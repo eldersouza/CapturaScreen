@@ -1,4 +1,6 @@
-﻿using Captura.Audio;
+﻿using System;
+using System.IO;
+using Captura.Audio;
 using Captura.Video;
 
 namespace Captura.FFmpeg
@@ -9,6 +11,12 @@ namespace Captura.FFmpeg
         {
             Binder.BindSingleton<FFmpegSettings>();
             Binder.BindSingleton<FFmpegLocator>();
+            Binder.Bind(() => new FFmpegParametersCollector(
+                Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "CapturaScreen",
+                    FFmpegParametersCollector.CacheFileName),
+                () => FFmpegService.FFmpegExePath));
             Binder.BindAsInterfaceAndClass<IVideoWriterProvider, FFmpegWriterProvider>();
             Binder.BindAsInterfaceAndClass<IVideoWriterProvider, StreamingWriterProvider>();
 
