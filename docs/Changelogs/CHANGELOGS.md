@@ -1,5 +1,6 @@
-# Changelogs
+﻿# Changelogs
 
+- [v0.9.4](v0.9.4.md)
 - [v0.9.3](v0.9.3.md)
 - [v0.9.2](v0.9.2.md)
 - [v0.9.1](v0.9.1.md)
