@@ -43,6 +43,9 @@ namespace Captura.Video
                 MouseCursor.Draw(g, P => new Point(P.X - r.X, P.Y - r.Y));
             }
 
+            // CropEmptyEdges trims any fully transparent border (for example, transparent
+            // padding drawn by the application itself). The Window drop shadow is no longer
+            // captured because the backdrop matches the Window bounds exactly.
             return new DrawingImage(transparentImage.CropEmptyEdges());
         }
 

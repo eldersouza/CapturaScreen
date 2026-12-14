@@ -31,10 +31,10 @@ namespace Captura.Video
 
             var r = Window.Rectangle;
 
-            // Add a margin for window shadows. Excess transparency is trimmed out later
-            r.Inflate(20, 20);
-
-            // Check if the window is outside of the visible screen
+            // The backdrop matches the Window bounds exactly (no shadow margin), so the
+            // Window drop shadow, which is drawn outside the Window frame, is not captured.
+            // r.Inflate(20, 20);
+            // A Window partially outside the screen is clipped here.
             r.Intersect(PlatformServices.DesktopRectangle);
 
             Rectangle = r;
