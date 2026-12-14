@@ -537,10 +537,23 @@ namespace Captura.Windows.Services
         {
             try
             {
+                var cacheEditors = editors
+                    .Where(e => e != null)
+                    .Select(e => new EditorInfo
+                    {
+                        FriendlyName = e.FriendlyName,
+                        ExePath = e.ExePath,
+                        IsCustom = e.IsCustom,
+                        IsUwp = e.IsUwp,
+                        Aumid = e.Aumid,
+                        PackageFamilyName = e.PackageFamilyName
+                    })
+                    .ToList();
+
                 var data = new CacheData
                 {
                     Timestamp = DateTime.Now,
-                    Editors = editors
+                    Editors = cacheEditors
                 };
                 var json = JsonConvert.SerializeObject(data, Formatting.Indented);
                 File.WriteAllText(_cachePath, json);
@@ -553,18 +566,28 @@ namespace Captura.Windows.Services
 
         public async Task AddCustomEditorAsync(EditorInfo editor)
         {
+            if (editor == null)
+                return;
+
             try
             {
-                // Clear the Icon before saving to cache (BitmapImage is not JSON serializable)
-                editor.Icon = null;
-                
                 var cached = LoadCache();
                 var editors = cached?.Editors ?? new List<EditorInfo>();
                 
                 // Check if already exists
                 if (!editors.Any(e => string.Equals(e.ExePath, editor.ExePath, StringComparison.OrdinalIgnoreCase)))
                 {
-                    editors.Add(editor);
+                    // Create a clean copy without Icon (BitmapImage is not JSON serializable)
+                    // without mutating the caller's EditorInfo instance used by the UI.
+                    editors.Add(new EditorInfo
+                    {
+                        FriendlyName = editor.FriendlyName,
+                        ExePath = editor.ExePath,
+                        IsCustom = editor.IsCustom,
+                        IsUwp = editor.IsUwp,
+                        Aumid = editor.Aumid,
+                        PackageFamilyName = editor.PackageFamilyName
+                    });
                     SaveCache(editors);
                 }
             }
