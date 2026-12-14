@@ -1,6 +1,6 @@
 [Setup]
 AppName=CapturaScreen
-AppVersion=v0.9.3
+AppVersion=v0.9.4
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 

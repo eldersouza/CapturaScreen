@@ -6,5 +6,5 @@
 [assembly: AssemblyProduct("CapturaScreen.Console")]
 [assembly: AssemblyCopyright("(c) 2026 Elder Souza")]
 [assembly: AssemblyTrademark("CapturaScreen.Console")]
-[assembly: AssemblyVersion("0.9.3")]
-[assembly: AssemblyFileVersion("0.9.3")]
+[assembly: AssemblyVersion("0.9.4")]
+[assembly: AssemblyFileVersion("0.9.4")]
